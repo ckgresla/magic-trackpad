@@ -1,0 +1,170 @@
+package io.github.ckgresla.magictrackpad.domain.trackpad
+
+import io.github.ckgresla.magictrackpad.common.utils.KEYBOARD_REPORT_ID
+import io.github.ckgresla.magictrackpad.common.utils.MOUSE_REPORT_ID
+import io.github.ckgresla.magictrackpad.common.utils.REMOTE_REPORT_ID
+import io.github.ckgresla.magictrackpad.common.utils.bluetoothHidDescriptor
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TrackpadTest {
+    private class RecordingOutput : TrackpadOutput {
+        val buttons = mutableListOf<Int>()
+        val moves = mutableListOf<Pair<Float, Float>>()
+        val wheels = mutableListOf<Pair<Float, Float>>()
+        val gestures = mutableListOf<Gesture>()
+
+        override fun move(x: Float, y: Float, elapsedMillis: Long) { moves += x to y }
+        override fun scroll(x: Float, y: Float) { wheels += x to y }
+        override fun buttons(value: Int) { buttons += value }
+        override fun gesture(value: Gesture) { gestures += value }
+    }
+
+    @Test
+    fun serializersUseSignedAxesAndLittleEndianConsumerUsage() {
+        assertArrayEquals(byteArrayOf(3, -127, 127, -1, 2), HidReports.mouse(11, -400, 600, -1, 2))
+        val keyboard = byteArrayOf(0x08, 0, 0x2B, 0, 0, 0, 0, 0)
+        assertArrayEquals(keyboard, HidReports.keyboard(0x08, 0x2B))
+        assertArrayEquals(keyboard, HidReports.normalizeKeyboard(byteArrayOf(0x08, 0x2B)))
+        assertArrayEquals(byteArrayOf(0xBC.toByte(), 0x03), HidReports.consumer(0x03BC))
+    }
+
+    @Test
+    fun descriptorInputLengthsMatchSerializedReports() {
+        assertArrayEquals(byteArrayOf(0x05, 0x01, 0x09, 0x02), bluetoothHidDescriptor.copyOfRange(0, 4))
+        val sizes = mutableMapOf<Int, Int>()
+        var index = 0
+        var id = 0
+        var size = 0
+        var count = 0
+        while (index < bluetoothHidDescriptor.size) {
+            val prefix = bluetoothHidDescriptor[index++].toInt() and 0xff
+            val length = if (prefix and 3 == 3) 4 else prefix and 3
+            val value = if (length > 0) bluetoothHidDescriptor[index].toInt() and 0xff else 0
+            when (prefix and 0xfc) {
+                0x74 -> size = value
+                0x84 -> id = value
+                0x94 -> count = value
+                0x80 -> sizes[id] = (sizes[id] ?: 0) + size * count
+            }
+            index += length
+        }
+        assertEquals(HidReports.mouse().size * 8, sizes[MOUSE_REPORT_ID])
+        assertEquals(HidReports.keyboard().size * 8, sizes[KEYBOARD_REPORT_ID])
+        assertEquals(HidReports.consumer().size * 8, sizes[REMOTE_REPORT_ID])
+    }
+
+    @Test
+    fun singleAndDoubleTapEmitIndividualClickPairs() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, false, false)
+        engine.update(0, touches(0f))
+        engine.update(65, emptyList())
+        engine.update(155, touches(0f))
+        engine.update(205, emptyList())
+        assertEquals(listOf(1, 0, 1, 0), output.buttons)
+    }
+
+    @Test
+    fun staggeredTwoFingerTapProducesOnlySecondaryClick() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, false, false)
+        engine.update(0, touches(0f, 40f))
+        engine.update(35, listOf(Touch(1, 40f, 0f)))
+        engine.update(65, emptyList())
+        assertEquals(listOf(2, 0), output.buttons)
+        assertTrue(output.moves.isEmpty())
+    }
+
+    @Test
+    fun twoFingerDoubleClickOptionRoutesTapToTheClickSequencer() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, false, false, twoFingerDoubleClick = true)
+        engine.update(0, touches(0f, 40f))
+        engine.update(100, emptyList())
+        assertEquals(listOf(Gesture.TWO_TAP), output.gestures)
+        assertTrue(output.buttons.isEmpty())
+    }
+
+    @Test
+    fun twoFingerHoldEmitsAnActionWithoutASecondaryClickOnRelease() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, false, false)
+        engine.update(0, touches(0f, 40f))
+        engine.holdTwoFingers()
+        engine.update(600, emptyList())
+        assertEquals(listOf(Gesture.TWO_HOLD), output.gestures)
+        assertTrue(output.buttons.isEmpty())
+    }
+
+    @Test
+    fun cancelReleasesTapAndDragAndResetsPreviousTap() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, false, false)
+        engine.update(0, touches(0f))
+        engine.update(50, emptyList())
+        engine.update(100, touches(0f))
+        engine.update(120, touches(12f))
+        engine.cancel()
+        engine.update(140, touches(0f))
+        engine.update(160, touches(15f))
+        assertEquals(listOf(1, 0, 1, 0), output.buttons)
+        assertEquals(listOf(12f to 0f, 15f to 0f), output.moves)
+    }
+
+    @Test
+    fun scrollTracksIdsDespiteReorderedContactList() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, false, false)
+        engine.update(0, touches(0f, 50f))
+        engine.update(16, listOf(Touch(1, 60f, 9f), Touch(0, 10f, 9f)))
+        engine.update(30, listOf(Touch(0, 16f, 12f), Touch(1, 66f, 12f)))
+        engine.update(80, emptyList())
+        assertEquals(listOf(10f to 9f, 6f to 3f), output.wheels)
+        assertTrue(output.buttons.isEmpty())
+    }
+
+    @Test
+    fun pinchAndFourFingerSwipeEachEmitOneAction() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, false, false)
+        engine.update(0, touches(0f, 40f))
+        engine.update(50, touches(-14f, 54f))
+        engine.update(70, touches(-20f, 60f))
+        engine.update(95, emptyList())
+        engine.update(200, touches(0f, 30f, 60f, 90f))
+        engine.update(250, touches(-45f, -15f, 15f, 45f))
+        engine.update(300, touches(-55f, -25f, 5f, 35f))
+        engine.update(310, emptyList())
+        assertEquals(listOf(Gesture.PINCH_OUT, Gesture.FOUR_LEFT), output.gestures)
+        assertTrue(output.buttons.isEmpty())
+    }
+
+    @Test
+    fun threeFingerDragReleasesOnFirstLiftWithoutClickingAgain() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, false, false)
+        engine.update(0, touches(0f, 40f, 80f))
+        engine.update(40, touches(11f, 51f, 91f))
+        engine.update(70, touches(15f, 55f))
+        engine.update(90, emptyList())
+        assertEquals(listOf(1, 0), output.buttons)
+        assertEquals(listOf(11f to 0f), output.moves)
+        assertTrue(output.gestures.isEmpty())
+    }
+
+    @Test
+    fun fractionalMotionAccumulatesAndScrollPreservesBothAxes() {
+        val reports = mutableListOf<List<Int>>()
+        val motion = TrackpadMotion(1f, 1f, true, false) { button, x, y, wheel, pan ->
+            reports += listOf(button, x, y, wheel, pan)
+        }
+        repeat(3) { motion.move(.4f, -.4f, 12) }
+        motion.scroll(-15f, 15f)
+        assertEquals(listOf(listOf(0, 1, -1, 0, 0), listOf(0, 0, 0, 1, 1)), reports)
+    }
+
+    private fun touches(vararg x: Float) = x.mapIndexed { id, position -> Touch(id.toLong(), position, 0f) }
+}

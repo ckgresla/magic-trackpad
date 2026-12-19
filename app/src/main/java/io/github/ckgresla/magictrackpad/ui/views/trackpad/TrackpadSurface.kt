@@ -1,0 +1,149 @@
+package io.github.ckgresla.magictrackpad.ui.views.trackpad
+
+import android.view.MotionEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import io.github.ckgresla.magictrackpad.domain.entities.settings.RemoteSettings
+import io.github.ckgresla.magictrackpad.domain.trackpad.Gesture
+import io.github.ckgresla.magictrackpad.domain.trackpad.Touch
+import io.github.ckgresla.magictrackpad.domain.trackpad.TrackpadGestures
+import io.github.ckgresla.magictrackpad.domain.trackpad.TrackpadMotion
+import io.github.ckgresla.magictrackpad.domain.trackpad.TrackpadOutput
+import io.github.ckgresla.magictrackpad.presentation.viewmodel.RemoteViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun TrackpadSurface(
+    settings: RemoteSettings,
+    options: TrackpadOptions,
+    viewModel: RemoteViewModel,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current.density
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val input = remember(settings, options, viewModel, view, scope) {
+        val motion = TrackpadMotion(
+            speed = settings.mouseSpeed,
+            scrollSpeed = settings.mouseScrollSpeed,
+            naturalScroll = !settings.shouldInvertMouseScrollingDirection,
+            acceleration = options.acceleration,
+            send = viewModel::sendTrackpadReport
+        )
+        TrackpadInput(
+            motion = motion,
+            options = options,
+            haptics = TrackpadHaptics(view.context),
+            scope = scope,
+            shortcut = { action -> viewModel.sendShortcut(action.modifiers, action.key) }
+        )
+    }
+
+    DisposableEffect(input) { onDispose { input.cancel() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { input.cancel() }
+    Box(modifier.pointerInteropFilter { event ->
+        input.onTouch(event, density)
+        true
+    })
+}
+
+private class TrackpadInput(
+    private val motion: TrackpadMotion,
+    private val options: TrackpadOptions,
+    private val haptics: TrackpadHaptics,
+    private val scope: CoroutineScope,
+    private val shortcut: (MacCommand) -> Unit
+) {
+    private var pendingClick: Job? = null
+    private var pendingHold: Job? = null
+    private val gestures = TrackpadGestures(object : TrackpadOutput {
+        override fun move(x: Float, y: Float, elapsedMillis: Long) = motion.move(x, y, elapsedMillis)
+        override fun scroll(x: Float, y: Float) = motion.scroll(x, y)
+        override fun buttons(value: Int) {
+            motion.buttons(value)
+            if (value != 0 && options.haptics) haptics.click()
+        }
+
+        override fun gesture(value: Gesture) {
+            if (value == Gesture.TWO_TAP) {
+                pendingClick?.cancel()
+                pendingClick = scope.launch {
+                    if (options.appZoom) delay(300)
+                    val button = if (options.twoFingerDoubleClick) 1 else 2
+                    buttons(button)
+                    buttons(0)
+                    if (options.twoFingerDoubleClick) {
+                        delay(65)
+                        buttons(button)
+                        buttons(0)
+                    }
+                }
+                return
+            }
+            if (value == Gesture.TWO_DOUBLE_TAP) pendingClick?.cancel()
+            val action = options.shortcut(value)
+            if (action != MacCommand.NONE) {
+                shortcut(action)
+                if (options.haptics) haptics.click()
+            }
+        }
+    }, options.threeFingerDrag, options.browserNavigation, options.appZoom, options.twoFingerDoubleClick)
+
+    fun onTouch(event: MotionEvent, density: Float) {
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_CANCEL ||
+            (action == MotionEvent.ACTION_POINTER_UP && event.flags and MotionEvent.FLAG_CANCELED != 0)
+        ) {
+            cancel()
+            return
+        }
+        if (action == MotionEvent.ACTION_DOWN) motion.resetScroll()
+
+        val lifted = if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+            event.actionIndex
+        } else {
+            -1
+        }
+        val contacts = buildList {
+            for (index in 0 until event.pointerCount) {
+                val tool = event.getToolType(index)
+                if (index != lifted && (tool == MotionEvent.TOOL_TYPE_FINGER || tool == MotionEvent.TOOL_TYPE_STYLUS)) {
+                    add(Touch(event.getPointerId(index).toLong(), event.getX(index) / density, event.getY(index) / density))
+                }
+            }
+        }
+        gestures.update(event.eventTime, contacts)
+        if (action != MotionEvent.ACTION_MOVE) {
+            pendingHold?.cancel()
+            if (options.twoFingerLookUp && action == MotionEvent.ACTION_POINTER_DOWN && contacts.size == 2) {
+                pendingHold = scope.launch {
+                    delay(480)
+                    gestures.holdTwoFingers()
+                }
+            }
+        }
+    }
+
+    fun cancel() {
+        pendingClick?.cancel()
+        pendingClick = null
+        pendingHold?.cancel()
+        pendingHold = null
+        gestures.cancel()
+        motion.resetScroll()
+    }
+}

@@ -1,51 +1,37 @@
-# Bluetooth HID Remote for Android
+# Magic Trackpad
 
-[![Stars](https://img.shields.io/github/stars/jqssun/android-bt-remote?label=stars&logo=GitHub)](https://github.com/jqssun/android-bt-remote)
-[![GitHub](https://img.shields.io/github/downloads/jqssun/android-bt-remote/total?label=GitHub&logo=GitHub)](https://github.com/jqssun/android-bt-remote/releases)
-[![license](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![build](https://img.shields.io/github/actions/workflow/status/jqssun/android-bt-remote/apk.yml?label=build)](https://github.com/jqssun/android-bt-remote/actions/workflows/apk.yml)
-[![release](https://img.shields.io/github/v/release/jqssun/android-bt-remote)](https://github.com/jqssun/android-bt-remote/releases)
+An independent Android project for controlling a Mac over Bluetooth.
 
-**Remote** turns any Android device into a Bluetooth (Classic) HID keyboard, mouse, and trackpad designed for all platforms that accept generic Bluetooth input. 
+Magic Trackpad turns a compatible Android phone into a Bluetooth mouse, keyboard and media remote for a Mac. The touch surface fills the display. A small strip opens the keyboard, media controls and trackpad settings, or disconnects the active host.
 
-It is built on top of the original [BT Remote designed for Android TV](https://gitlab.com/Atharok/BtRemote) but instead made to work with macOS, iOS (+ iPadOS), Windows, Android, ChromeOS, Linux (+ SteamOS) as well as all other platforms that support Bluetooth input devices.
+Magic Trackpad uses Android's Bluetooth Classic HID Device profile. The main app needs Android 9 or newer, device firmware that supports that profile and a host that accepts standard Bluetooth HID. It operates locally without a Mac app, an account or an internet connection. Support for individual Bluetooth stacks and macOS releases varies.
 
-Unlike network remote-control tools, this does not require a companion application on the target. The Android device presents itself as a generic Bluetooth Human Interface Device (HID) and sends HID-compliant keyboard reports, media controls, and mouse input directly over Bluetooth.
+## Install and connect
 
-[<img height="48" alt="Get it on Google Play" src="https://jqssun.github.io/images/badges/google-play-store.svg">](https://play.google.com/store/apps/details?id=io.github.jqssun.btremote)
-[<img height="48" alt="Get it on F-Droid" src="https://jqssun.github.io/images/badges/fdroid.svg">](https://f-droid.org/packages/io.github.jqssun.btremote)
-[<img height="48" alt="Get it on GitHub" src="https://jqssun.github.io/images/badges/github.svg">](https://github.com/jqssun/android-bt-remote/releases/latest)
+1. Download the signed APK from [Releases](https://github.com/ckgresla/magic-trackpad/releases). Open it on Android and grant the installer permission to install the APK if Android asks. For a USB installation, enable USB debugging, authorize the Mac and run `adb install -r Magic-Trackpad.apk`.
+2. Open Magic Trackpad and allow Nearby devices. If you used Bluetooth Remote or Galaxy Trackpad for testing, stop its Bluetooth session before opening this app. Android allows one HID Device registration at a time.
+3. On the Galaxy, open the device menu and select **Pair from another device**. Make the Galaxy discoverable when prompted. On the Mac, open **System Settings → Bluetooth** and connect to the Galaxy. Confirm the pairing on both devices.
+4. Return to the Galaxy app and select the paired Mac if the trackpad has yet to open. If the Mac previously cached the upstream HID descriptor, forget the Galaxy in macOS Bluetooth settings and pair it again to load the new descriptor.
+5. Move a finger to point, tap to click and slide two fingers to scroll. In **Trackpad settings**, you can change the two-finger tap to double-click or enable a two-finger hold for Look Up. Use the bottom strip to open other modes or disconnect. Swipe from the screen edge to reveal Android's system navigation and return to Home.
 
-<video loop src='https://github.com/user-attachments/assets/9bddf132-a861-4693-b408-2539646b7e8b' alt="demo" width="1200" style="display: block; margin: auto;"></video>
+The keyboard panel can send text composed with the phone's normal keyboard. To dictate, use that keyboard's microphone and then send the result. Dictation availability, processing and offline support depend on the installed keyboard. Select a matching keyboard layout in the app and on the Mac. The full remote remains available under **Controls**.
 
-## Compatibility
+## Build
 
-- HID device (controller): Android 9.0+ with Bluetooth
-- HID host (target): 
-    - Android 4 and later
-    - Android TV, Google TV, and Fire OS
-    - ChromeOS
-    - iOS 13 (iPadOS 13) and later
-    - iOS 4 and later (keyboard only)
-    - tvOS 9.2 and later
-    - Mac OS X 10.3 and later
-    - Linux kernel 2.6 and later
-    - SteamOS
-    - Windows XP Service Pack 2 and later
+Use JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME` to the SDK directory or let Android Studio create `local.properties` with `sdk.dir`.
 
-## Implementation
-
-**Remote** registers with Android's `BluetoothHidDevice` profile and sends HID reports for keyboard, mouse, and remote control actions. This build uses the upstream project as a submodule in [`src`](src) with additional modifications in [`patches`](patches).
-
-```shell
-git submodule update --init --recursive
-./build.sh
-cd src
-./gradlew assembleDefaultDebug
+```sh
+sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+./gradlew :app:testDefaultDebugUnitTest :app:assembleDefaultDebug
+adb install -r app/build/outputs/apk/default/debug/app-default-debug.apk
 ```
 
-Check out the [CI](.github/workflows/apk.yml) for more details on reproducible builds.
+A distribution build uses Gradle's release variant. Configure `ANDROID_KEY_STORE_FILE`, `ANDROID_KEY_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in the build environment, then run `./gradlew :app:assembleDefaultRelease`. Keep the same signing key for upgrades. The debug APK uses a separate Android package and Gradle's debug key.
 
-## Credits
+- [Gesture compatibility](docs/compatibility.md)
+- [Architecture](docs/architecture.md)
+- [Native multitouch and hardware testing](docs/multitouch.md)
 
-- [Atharok](https://gitlab.com/Atharok/BtRemote) for the original BT Remote
+## License
+
+GPL-3.0. This GitHub fork integrates [jqssun/android-bt-remote](https://github.com/jqssun/android-bt-remote) at `035a3af` and its three patches over [Atharok/BtRemote](https://gitlab.com/Atharok/BtRemote) at `56ea84e6b8f16e45c6467768b72e1bcd8f322f72`. The upstream authors and translator credits remain in the app. The bundled Inter font by Rasmus Andersson and contributors is distributed under the [SIL Open Font License](app/src/main/assets/licenses/inter.txt).

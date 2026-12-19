@@ -1,1 +1,1 @@
-Open-source universal serverless Bluetooth HID remote control for Android.
+Use your Android phone as a Bluetooth trackpad and keyboard for your Mac.
