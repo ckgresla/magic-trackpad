@@ -1,9 +1,14 @@
 package io.github.ckgresla.magictrackpad.ui.screens
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.core.content.ContextCompat
 import io.github.ckgresla.magictrackpad.R
 import io.github.ckgresla.magictrackpad.common.extensions.getDimensionDp
 import io.github.ckgresla.magictrackpad.common.utils.AppIcons
@@ -162,6 +168,16 @@ private fun Page2(
     localDeviceName: String,
     modifier: Modifier = Modifier
 ) {
+    fun requestDiscoverable() {
+        context.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+            putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+        })
+    }
+    val advertisePermission = Manifest.permission.BLUETOOTH_ADVERTISE
+    val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) requestDiscoverable()
+    }
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(space = dimensionResource(id = R.dimen.padding_large))
@@ -171,10 +187,13 @@ private fun Page2(
         TextNormalSecondary(text = stringResource(id = R.string.pairing_from_a_remote_device_step_1_content_2, localDeviceName))
         MaterialButton(
             onClick = {
-                val enableDiscoverableBtIntent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
-                    putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    ContextCompat.checkSelfPermission(context, advertisePermission) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    requestPermission.launch(advertisePermission)
+                } else {
+                    requestDiscoverable()
                 }
-                context.startActivity(enableDiscoverableBtIntent)
             },
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(id = R.string.enabled_bluetooth_visibility),

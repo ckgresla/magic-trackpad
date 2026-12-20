@@ -34,9 +34,8 @@ internal enum class MacCommand(val title: String, val modifiers: Int = 0, val ke
 internal data class TrackpadOptions(
     val haptics: Boolean = true,
     val acceleration: Boolean = false,
-    val dim: Boolean = false,
     val threeFingerDrag: Boolean = true,
-    val browserNavigation: Boolean = false,
+    val browserNavigation: Boolean = true,
     val appZoom: Boolean = false,
     val twoFingerDoubleClick: Boolean = false,
     val twoFingerLookUp: Boolean = false,
@@ -44,8 +43,8 @@ internal data class TrackpadOptions(
 ) {
     fun shortcut(gesture: Gesture): MacCommand = when (gesture) {
         Gesture.TWO_HOLD -> if (twoFingerLookUp) MacCommand.LOOK_UP else MacCommand.NONE
-        Gesture.TWO_LEFT -> if (browserNavigation) MacCommand.BACK else MacCommand.NONE
-        Gesture.TWO_RIGHT -> if (browserNavigation) MacCommand.FORWARD else MacCommand.NONE
+        Gesture.TWO_LEFT -> if (browserNavigation) MacCommand.FORWARD else MacCommand.NONE
+        Gesture.TWO_RIGHT -> if (browserNavigation) MacCommand.BACK else MacCommand.NONE
         Gesture.PINCH_IN -> if (appZoom) MacCommand.ZOOM_OUT else MacCommand.NONE
         Gesture.PINCH_OUT -> if (appZoom) MacCommand.ZOOM_IN else MacCommand.NONE
         Gesture.TWO_DOUBLE_TAP -> if (appZoom) MacCommand.ZOOM_RESET else MacCommand.NONE
@@ -58,7 +57,6 @@ internal data class TrackpadOptions(
         val edit = prefs.edit()
             .putBoolean("haptics", haptics)
             .putBoolean("acceleration", acceleration)
-            .putBoolean("dim", dim)
             .putBoolean("threeFingerDrag", threeFingerDrag)
             .putBoolean("browserNavigation", browserNavigation)
             .putBoolean("appZoom", appZoom)
@@ -72,9 +70,8 @@ internal data class TrackpadOptions(
         fun read(prefs: SharedPreferences) = TrackpadOptions(
             haptics = prefs.getBoolean("haptics", true),
             acceleration = prefs.getBoolean("acceleration", false),
-            dim = prefs.getBoolean("dim", false),
             threeFingerDrag = prefs.getBoolean("threeFingerDrag", true),
-            browserNavigation = prefs.getBoolean("browserNavigation", false),
+            browserNavigation = prefs.getBoolean("browserNavigation", true),
             appZoom = prefs.getBoolean("appZoom", false),
             twoFingerDoubleClick = prefs.getBoolean("twoFingerDoubleClick", false),
             twoFingerLookUp = prefs.getBoolean("twoFingerLookUp", false),

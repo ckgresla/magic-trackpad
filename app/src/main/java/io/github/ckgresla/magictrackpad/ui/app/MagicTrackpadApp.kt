@@ -206,6 +206,11 @@ fun MagicTrackpadApp(
                     },
 
                     distantDevicePairScreen = {
+                        LaunchedEffect(bluetoothDeviceHidConnectionState.state) {
+                            if (bluetoothDeviceHidConnectionState.state == BluetoothHidDevice.STATE_CONNECTED) {
+                                navController.navigateTo(AppNavDestination.RemoteDestination.route)
+                            }
+                        }
                         DistantDevicePairScreen(
                             localDeviceName = appScopeViewModel.localDeviceName,
                             navigateUp = {

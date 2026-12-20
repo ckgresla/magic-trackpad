@@ -13,7 +13,7 @@ The upstream Android project's author also maintains [darwin-bt-remote](https://
 1. Pair the Galaxy and Mac with the standard app, then run `hidutil list` and `ioreg -l -w0 -r -c IOHIDDevice`. Look for a Bluetooth pointer usage page 1 / usage 2. If that command omits user HID devices, inspect `ioreg -l -w0 -r -c IOHIDUserDevice` and compare `ReportDescriptor`, `DeviceUsagePairs` and `PrimaryUsage`.
 2. Confirm pointer movement, click, secondary click, click-and-drag, both scroll axes, keyboard and media while the Voyager is plugged in. Exercise Safari and Preview, desktop switching, Mission Control, multiple displays and the enabled shortcut mappings.
 3. Repeat after disconnect, Mac sleep, leaving the Android app and locking the phone. Verify that releasing a gesture clears its mouse button, including on a system edge gesture.
-4. Check the screen-awake and dim options, both orientations, and extended battery use. Measure report delivery and input-to-screen latency with timestamped traces or video before making update-rate claims. An Android API return value only indicates that the local stack accepted the request.
+4. Check screen-awake behavior, both orientations, and extended battery use. Measure report delivery and input-to-screen latency with timestamped traces or video before making update-rate claims. An Android API return value only indicates that the local stack accepted the request.
 5. For a digitizer probe, pair against the experimental descriptor, capture the same registry properties and check whether macOS actually generates native gestures. Compare with a real Magic Trackpad if available.
 
 ## Observed baseline

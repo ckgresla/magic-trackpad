@@ -73,7 +73,6 @@ internal fun TrackpadSettings(
 ) {
     TrackpadPanel("Trackpad settings", onDismiss) {
         Toggle("Haptic feedback", options.haptics) { onOptions(options.copy(haptics = it)) }
-        Toggle("Dim trackpad", options.dim) { onOptions(options.copy(dim = it)) }
         Toggle("Phone-side pointer acceleration", options.acceleration) { onOptions(options.copy(acceleration = it)) }
         Toggle("Two-finger double-click", options.twoFingerDoubleClick, "Use two fingers for double-click instead of secondary click") {
             onOptions(options.copy(twoFingerDoubleClick = it))
@@ -82,7 +81,7 @@ internal fun TrackpadSettings(
             onOptions(options.copy(twoFingerLookUp = it))
         }
         Toggle("Three-finger drag", options.threeFingerDrag) { onOptions(options.copy(threeFingerDrag = it)) }
-        Toggle("Two-finger browser navigation", options.browserNavigation, "Uses browser back and forward shortcuts") {
+        Toggle("Swipe between pages", options.browserNavigation, "Swipe right to go back or left to go forward. Turn off for horizontal scrolling.") {
             onOptions(options.copy(browserNavigation = it))
         }
         Toggle("App zoom and rotation shortcuts", options.appZoom, "Pinch steps zoom, double tap resets zoom, and rotation targets Preview") {

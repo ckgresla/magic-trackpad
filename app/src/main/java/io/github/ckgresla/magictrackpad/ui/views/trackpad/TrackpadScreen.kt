@@ -78,8 +78,7 @@ internal fun TrackpadScreen(
     }
 
     val window = context.getActivity()?.window
-    DisposableEffect(window, connected, restoreFullScreen, options.dim) {
-        val brightness = window?.attributes?.screenBrightness
+    DisposableEffect(window, connected, restoreFullScreen) {
         val cutoutMode = window?.attributes?.layoutInDisplayCutoutMode
         context.setFullScreen(connected || restoreFullScreen)
         if (window != null && connected) {
@@ -90,15 +89,13 @@ internal fun TrackpadScreen(
                 } else {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
-                if (options.dim) screenBrightness = .10f
             }
         }
         onDispose {
             context.setFullScreen(restoreFullScreen)
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            if (window != null && brightness != null && cutoutMode != null) {
+            if (window != null && cutoutMode != null) {
                 window.attributes = window.attributes.apply {
-                    screenBrightness = brightness
                     layoutInDisplayCutoutMode = cutoutMode
                 }
             }

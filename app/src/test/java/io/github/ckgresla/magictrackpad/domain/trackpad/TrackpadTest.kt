@@ -8,6 +8,8 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.ckgresla.magictrackpad.ui.views.trackpad.MacCommand
+import io.github.ckgresla.magictrackpad.ui.views.trackpad.TrackpadOptions
 
 class TrackpadTest {
     private class RecordingOutput : TrackpadOutput {
@@ -124,6 +126,29 @@ class TrackpadTest {
         engine.update(80, emptyList())
         assertEquals(listOf(10f to 9f, 6f to 3f), output.wheels)
         assertTrue(output.buttons.isEmpty())
+    }
+
+    @Test
+    fun twoFingerHorizontalSwipesPageInTheirDirectionAndLeaveVerticalScrollingAvailable() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, true, false)
+        engine.update(0, touches(0f, 50f))
+        engine.update(25, touches(15f, 65f))
+        engine.update(45, touches(40f, 90f))
+        engine.update(60, touches(54f, 104f))
+        engine.update(70, emptyList())
+        engine.update(150, touches(0f, 50f))
+        engine.update(180, touches(-40f, 10f))
+        engine.update(190, emptyList())
+        engine.update(250, touches(0f, 50f))
+        engine.update(270, listOf(Touch(0, 1f, 18f), Touch(1, 51f, 18f)))
+        assertEquals(listOf(Gesture.TWO_RIGHT, Gesture.TWO_LEFT), output.gestures)
+        assertEquals(listOf(1f to 18f), output.wheels)
+
+        val options = TrackpadOptions()
+        assertEquals(MacCommand.BACK, options.shortcut(Gesture.TWO_RIGHT))
+        assertEquals(MacCommand.FORWARD, options.shortcut(Gesture.TWO_LEFT))
+        assertEquals(MacCommand.NONE, options.copy(browserNavigation = false).shortcut(Gesture.TWO_LEFT))
     }
 
     @Test

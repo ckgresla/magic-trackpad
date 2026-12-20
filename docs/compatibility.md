@@ -10,7 +10,7 @@ The phone recognizes the gestures. macOS receives ordinary pointer movement, but
 | Two-finger tap | Secondary mouse button or double-click | Secondary click is the default. Enabling app zoom adds a short interval to distinguish a two-finger double tap. |
 | Two-finger hold | Look Up shortcut | Optional. Sends Control + Command + D; depends on the focused Mac app. |
 | Two-finger slide | Vertical wheel or horizontal AC Pan | Whole wheel ticks with fractional motion accumulation. Reverse direction in mouse settings. |
-| Two-finger horizontal swipe | Browser navigation shortcut | Optional. Horizontal scroll takes precedence when browser navigation is off. |
+| Two-finger horizontal swipe | Browser navigation shortcut | On by default. Swipe right for Back or left for Forward. Turn it off to use the gesture for horizontal scrolling. |
 | Pinch, rotate, two-finger double tap | App zoom step, Preview rotation chord, or reset zoom | Optional. Results depend on the active app. |
 | Three-finger drag | Left-button drag | On by default. Turn it off to assign three-finger swipes. |
 | Three- or four-finger tap or swipe | Configured Mac keyboard chord | Off by default. Choose actions such as Mission Control, App Exposé, Look Up, desktop switching, Show Desktop or Applications. Set matching keyboard shortcuts in macOS. |

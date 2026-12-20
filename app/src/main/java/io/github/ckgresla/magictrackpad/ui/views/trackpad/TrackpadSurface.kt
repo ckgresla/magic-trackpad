@@ -2,12 +2,15 @@ package io.github.ckgresla.magictrackpad.ui.views.trackpad
 
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -36,7 +39,9 @@ internal fun TrackpadSurface(
     val density = LocalDensity.current.density
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val input = remember(settings, options, viewModel, view, scope) {
+    val cueInk = MaterialTheme.colorScheme.onSurface
+    val feedback = remember(scope) { TrackpadFeedback(scope) }
+    val input = remember(settings, options, viewModel, view, scope, feedback) {
         val motion = TrackpadMotion(
             speed = settings.mouseSpeed,
             scrollSpeed = settings.mouseScrollSpeed,
@@ -48,6 +53,7 @@ internal fun TrackpadSurface(
             motion = motion,
             options = options,
             haptics = TrackpadHaptics(view.context),
+            feedback = feedback,
             scope = scope,
             shortcut = { action -> viewModel.sendShortcut(action.modifiers, action.key) }
         )
@@ -55,41 +61,49 @@ internal fun TrackpadSurface(
 
     DisposableEffect(input) { onDispose { input.cancel() } }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { input.cancel() }
-    Box(modifier.pointerInteropFilter { event ->
-        input.onTouch(event, density)
-        true
-    })
+    Box(
+        modifier
+            .drawBehind { with(feedback) { drawCue(cueInk) } }
+            .pointerInteropFilter { event ->
+                input.onTouch(event, density)
+                true
+            }
+    )
 }
 
 private class TrackpadInput(
     private val motion: TrackpadMotion,
     private val options: TrackpadOptions,
     private val haptics: TrackpadHaptics,
+    private val feedback: TrackpadFeedback,
     private val scope: CoroutineScope,
     private val shortcut: (MacCommand) -> Unit
 ) {
     private var pendingClick: Job? = null
     private var pendingHold: Job? = null
+    private var contactCenter = Offset.Unspecified
     private val gestures = TrackpadGestures(object : TrackpadOutput {
         override fun move(x: Float, y: Float, elapsedMillis: Long) = motion.move(x, y, elapsedMillis)
         override fun scroll(x: Float, y: Float) = motion.scroll(x, y)
         override fun buttons(value: Int) {
             motion.buttons(value)
-            if (value != 0 && options.haptics) haptics.click()
+            if (value != 0) {
+                feedback.show(FeedbackKind.CLICK, contactCenter)
+                if (options.haptics) haptics.click()
+            }
         }
 
         override fun gesture(value: Gesture) {
             if (value == Gesture.TWO_TAP) {
                 pendingClick?.cancel()
+                val origin = contactCenter
                 pendingClick = scope.launch {
                     if (options.appZoom) delay(300)
                     val button = if (options.twoFingerDoubleClick) 1 else 2
-                    buttons(button)
-                    buttons(0)
+                    click(button, origin)
                     if (options.twoFingerDoubleClick) {
                         delay(65)
-                        buttons(button)
-                        buttons(0)
+                        click(button, origin)
                     }
                 }
                 return
@@ -98,10 +112,18 @@ private class TrackpadInput(
             val action = options.shortcut(value)
             if (action != MacCommand.NONE) {
                 shortcut(action)
+                feedback.show(FeedbackKind.forGesture(value), contactCenter)
                 if (options.haptics) haptics.click()
             }
         }
     }, options.threeFingerDrag, options.browserNavigation, options.appZoom, options.twoFingerDoubleClick)
+
+    private fun click(button: Int, origin: Offset) {
+        motion.buttons(button)
+        motion.buttons(0)
+        feedback.show(FeedbackKind.CLICK, origin)
+        if (options.haptics) haptics.click()
+    }
 
     fun onTouch(event: MotionEvent, density: Float) {
         val action = event.actionMasked
@@ -126,6 +148,11 @@ private class TrackpadInput(
                 }
             }
         }
+        if (contacts.isNotEmpty() && action != MotionEvent.ACTION_POINTER_UP) {
+            val x = contacts.sumOf { it.x.toDouble() }.toFloat() / contacts.size
+            val y = contacts.sumOf { it.y.toDouble() }.toFloat() / contacts.size
+            contactCenter = Offset(x * density, y * density)
+        }
         gestures.update(event.eventTime, contacts)
         if (action != MotionEvent.ACTION_MOVE) {
             pendingHold?.cancel()
@@ -144,6 +171,7 @@ private class TrackpadInput(
         pendingHold?.cancel()
         pendingHold = null
         gestures.cancel()
+        feedback.clear()
         motion.resetScroll()
     }
 }
