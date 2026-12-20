@@ -39,6 +39,7 @@ import io.github.ckgresla.magictrackpad.common.extensions.getActivity
 import io.github.ckgresla.magictrackpad.common.extensions.setFullScreen
 import io.github.ckgresla.magictrackpad.domain.entities.DeviceHidConnectionState
 import io.github.ckgresla.magictrackpad.domain.entities.settings.RemoteSettings
+import io.github.ckgresla.magictrackpad.domain.trackpad.PointerMode
 import io.github.ckgresla.magictrackpad.presentation.services.BluetoothHidService
 import io.github.ckgresla.magictrackpad.presentation.viewmodel.RemoteViewModel
 import io.github.ckgresla.magictrackpad.ui.components.LoadingDialog
@@ -65,7 +66,7 @@ internal fun TrackpadScreen(
     var options by remember(prefs) { mutableStateOf(TrackpadOptions.read(prefs)) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     var dockPanel by rememberSaveable { mutableStateOf<DockPanel?>(null) }
-    var swipeArrows by rememberSaveable { mutableStateOf(false) }
+    var pointerMode by rememberSaveable { mutableStateOf(PointerMode.POINTER) }
     val haptics = remember(context) { TrackpadHaptics(context) }
     var fullRemote by rememberSaveable { mutableStateOf(false) }
     val connected = connection.state == BluetoothHidDevice.STATE_CONNECTED
@@ -73,7 +74,7 @@ internal fun TrackpadScreen(
     LaunchedEffect(connected) {
         if (!connected) {
             dockPanel = null
-            swipeArrows = false
+            pointerMode = PointerMode.POINTER
             if (panel != Panel.SETTINGS) panel = null
             fullRemote = false
         }
@@ -113,7 +114,7 @@ internal fun TrackpadScreen(
                 viewModel.cancelInput()
                 fullRemote = false
             }
-            swipeArrows -> swipeArrows = false
+            pointerMode != PointerMode.POINTER -> pointerMode = PointerMode.POINTER
             else -> closeApp()
         }
     }
@@ -127,7 +128,7 @@ internal fun TrackpadScreen(
     }) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
             if (connected && !fullRemote && panel == null) {
-                TrackpadSurface(settings, options, viewModel, swipeArrows, Modifier.fillMaxSize())
+                TrackpadSurface(settings, options, viewModel, pointerMode, Modifier.fillMaxSize())
             }
 
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -151,8 +152,10 @@ internal fun TrackpadScreen(
                     connected = connected,
                     hostName = connection.deviceName,
                     fullRemote = fullRemote,
-                    swipeArrows = swipeArrows,
-                    onToggleSwipe = { swipeArrows = !swipeArrows },
+                    pointerMode = pointerMode,
+                    onToggleMode = { mode ->
+                        pointerMode = if (pointerMode == mode) PointerMode.POINTER else mode
+                    },
                     onConnection = {
                         if (connected) {
                             dockPanel = DockPanel.CONNECTION.takeUnless { dockPanel == it }

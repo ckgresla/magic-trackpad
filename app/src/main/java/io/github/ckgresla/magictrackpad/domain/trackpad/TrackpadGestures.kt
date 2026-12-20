@@ -7,6 +7,8 @@ import kotlin.math.max
 
 internal data class Touch(val id: Long, val x: Float, val y: Float)
 
+internal enum class PointerMode { POINTER, SWIPE_ARROWS, SCROLL }
+
 internal enum class ArrowKey(val usage: Int) {
     LEFT(0x50), UP(0x52), DOWN(0x51), RIGHT(0x4F)
 }
@@ -33,9 +35,10 @@ internal class TrackpadGestures(
     private val horizontalNavigation: Boolean,
     private val doubleTapZoom: Boolean,
     private val twoFingerDoubleClick: Boolean = false,
-    private val swipeArrows: Boolean = false
+    private val pointerMode: PointerMode = PointerMode.POINTER
 ) {
     private enum class Mode { WAITING, POINTER, DRAG, SCROLL, PINCH, ROTATE, DONE }
+    private enum class ScrollAxis { HORIZONTAL, VERTICAL, BOTH }
 
     private var previous = emptyList<Touch>()
     private var anchor = emptyList<Touch>()
@@ -43,6 +46,7 @@ internal class TrackpadGestures(
     private var lastFrame = 0L
     private var maximumContacts = 0
     private var mode = Mode.WAITING
+    private var scrollAxis = ScrollAxis.BOTH
     private var drift = 0f
     private var lastTap = -1_000L
     private var lastTwoTap = -1_000L
@@ -84,33 +88,37 @@ internal class TrackpadGestures(
         }
 
         when (current.size) {
-            1 -> if (swipeArrows) {
-                if (mode == Mode.WAITING && max(abs(travelX), abs(travelY)) >= 32f) {
-                    val direction = if (abs(travelX) >= abs(travelY)) {
-                        if (travelX < 0) Gesture.SWIPE_LEFT else Gesture.SWIPE_RIGHT
-                    } else {
-                        if (travelY < 0) Gesture.SWIPE_UP else Gesture.SWIPE_DOWN
+            1 -> when (pointerMode) {
+                PointerMode.SCROLL -> scrollWithOneFinger(dx, dy, travelX, travelY, travel)
+                PointerMode.SWIPE_ARROWS -> {
+                    if (mode == Mode.WAITING && max(abs(travelX), abs(travelY)) >= 32f) {
+                        val direction = if (abs(travelX) >= abs(travelY)) {
+                            if (travelX < 0) Gesture.SWIPE_LEFT else Gesture.SWIPE_RIGHT
+                        } else {
+                            if (travelY < 0) Gesture.SWIPE_UP else Gesture.SWIPE_DOWN
+                        }
+                        output.gesture(direction)
+                        mode = Mode.DONE
                     }
-                    output.gesture(direction)
-                    mode = Mode.DONE
                 }
-            } else {
-                val startingMotion = mode == Mode.WAITING && travel >= 4f
-                if (travel >= 4f && (startingMotion || mode == Mode.POINTER) &&
-                    (tapDrag || (startingMotion && time - started >= 260))
-                ) {
-                    output.buttons(1)
-                    held = true
-                    mode = Mode.DRAG
-                    lastTap = -1_000L
-                } else if (startingMotion) {
-                    mode = Mode.POINTER
-                }
-                if (startingMotion) {
-                    // The tap threshold classifies the gesture without swallowing its first movement.
-                    output.move(travelX, travelY, time - started)
-                } else if (mode == Mode.POINTER || mode == Mode.DRAG) {
-                    output.move(dx, dy, time - lastFrame)
+                PointerMode.POINTER -> {
+                    val startingMotion = mode == Mode.WAITING && travel >= 4f
+                    if (travel >= 4f && (startingMotion || mode == Mode.POINTER) &&
+                        (tapDrag || (startingMotion && time - started >= 260))
+                    ) {
+                        output.buttons(1)
+                        held = true
+                        mode = Mode.DRAG
+                        lastTap = -1_000L
+                    } else if (startingMotion) {
+                        mode = Mode.POINTER
+                    }
+                    if (startingMotion) {
+                        // The tap threshold classifies the gesture without swallowing its first movement.
+                        output.move(travelX, travelY, time - started)
+                    } else if (mode == Mode.POINTER || mode == Mode.DRAG) {
+                        output.move(dx, dy, time - lastFrame)
+                    }
                 }
             }
             2 -> twoFingers(current, dx, dy, travelX, travelY, travel)
@@ -148,6 +156,27 @@ internal class TrackpadGestures(
         reset()
         lastTap = -1_000L
         lastTwoTap = -1_000L
+    }
+
+    private fun scrollWithOneFinger(dx: Float, dy: Float, tx: Float, ty: Float, travel: Float) {
+        val starting = mode == Mode.WAITING && travel >= 5f
+        if (starting) {
+            scrollAxis = when {
+                abs(tx) >= abs(ty) * 1.6f -> ScrollAxis.HORIZONTAL
+                abs(ty) >= abs(tx) * 1.6f -> ScrollAxis.VERTICAL
+                else -> ScrollAxis.BOTH
+            }
+            mode = Mode.SCROLL
+        }
+
+        if (mode == Mode.SCROLL) {
+            val x = if (starting) tx else dx
+            val y = if (starting) ty else dy
+            output.scroll(
+                if (scrollAxis == ScrollAxis.VERTICAL) 0f else x,
+                if (scrollAxis == ScrollAxis.HORIZONTAL) 0f else y
+            )
+        }
     }
 
     private fun twoFingers(current: List<Touch>, dx: Float, dy: Float, tx: Float, ty: Float, travel: Float) {

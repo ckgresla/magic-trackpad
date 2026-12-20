@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ckgresla.magictrackpad.common.utils.AppIcons
 import io.github.ckgresla.magictrackpad.domain.entities.remoteInput.MouseAction
 import io.github.ckgresla.magictrackpad.domain.trackpad.ArrowKey
+import io.github.ckgresla.magictrackpad.domain.trackpad.PointerMode
 
 internal enum class DockPanel { CONNECTION, MOVEMENT, REMOTE }
 
@@ -75,8 +77,8 @@ internal fun TrackpadDock(
     connected: Boolean,
     hostName: String,
     fullRemote: Boolean,
-    swipeArrows: Boolean,
-    onToggleSwipe: () -> Unit,
+    pointerMode: PointerMode,
+    onToggleMode: (PointerMode) -> Unit,
     onConnection: () -> Unit,
     onPanel: (DockPanel) -> Unit,
     onSettings: () -> Unit,
@@ -119,7 +121,7 @@ internal fun TrackpadDock(
                 ) { current ->
                     when (current) {
                         DockPanel.CONNECTION -> ConnectionPanel(hostName, onDisconnect)
-                        DockPanel.MOVEMENT -> MovementPanel(swipeArrows, onToggleSwipe, onArrow, onClickMouse)
+                        DockPanel.MOVEMENT -> MovementPanel(pointerMode, onToggleMode, onArrow, onClickMouse)
                         DockPanel.REMOTE -> RemotePanel(onMedia, onKeyboard, onFullRemote)
                     }
                 }
@@ -148,7 +150,7 @@ internal fun TrackpadDock(
                         Text("Connect", modifier = Modifier.padding(start = 7.dp))
                     }
                 }
-                DockButton("Trackpad keys", selected = panel == DockPanel.MOVEMENT || swipeArrows, enabled = connected, onClick = {
+                DockButton("Trackpad keys", selected = panel == DockPanel.MOVEMENT || pointerMode != PointerMode.POINTER, enabled = connected, onClick = {
                     onPanel(DockPanel.MOVEMENT)
                 }) { Icon(AppIcons.Gesture, contentDescription = null) }
                 DockButton(
@@ -194,11 +196,13 @@ private fun ConnectionPanel(hostName: String, onDisconnect: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MovementPanel(
-    swipeArrows: Boolean,
-    onToggleSwipe: () -> Unit,
+    pointerMode: PointerMode,
+    onToggleMode: (PointerMode) -> Unit,
     onArrow: (ArrowKey) -> Unit,
     onClickMouse: (MouseAction) -> Unit
 ) {
+    val swipeArrows = pointerMode == PointerMode.SWIPE_ARROWS
+    val scroll = pointerMode == PointerMode.SCROLL
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         FlowRow(
             Modifier.padding(3.dp),
@@ -215,8 +219,13 @@ private fun MovementPanel(
             DockButton(
                 label = if (swipeArrows) "Turn off swipe arrows" else "Turn on swipe arrows",
                 selected = swipeArrows,
-                onClick = onToggleSwipe
+                onClick = { onToggleMode(PointerMode.SWIPE_ARROWS) }
             ) { Icon(Icons.Rounded.Swipe, contentDescription = null) }
+            DockButton(
+                label = if (scroll) "Turn off one-finger scrolling" else "Turn on one-finger scrolling",
+                selected = scroll,
+                onClick = { onToggleMode(PointerMode.SCROLL) }
+            ) { Icon(Icons.Rounded.SwapVert, contentDescription = null) }
             AnimatedVisibility(
                 visible = !swipeArrows,
                 enter = expandHorizontally(tween(200), expandFrom = Alignment.Start) + fadeIn(tween(150)),

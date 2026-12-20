@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.ckgresla.magictrackpad.domain.entities.settings.RemoteSettings
 import io.github.ckgresla.magictrackpad.domain.trackpad.Gesture
+import io.github.ckgresla.magictrackpad.domain.trackpad.PointerMode
 import io.github.ckgresla.magictrackpad.domain.trackpad.Touch
 import io.github.ckgresla.magictrackpad.domain.trackpad.TrackpadGestures
 import io.github.ckgresla.magictrackpad.domain.trackpad.TrackpadMotion
@@ -35,7 +36,7 @@ internal fun TrackpadSurface(
     settings: RemoteSettings,
     options: TrackpadOptions,
     viewModel: RemoteViewModel,
-    swipeArrows: Boolean,
+    pointerMode: PointerMode,
     modifier: Modifier = Modifier,
     threeFingerMiddleClick: Boolean = false
 ) {
@@ -45,11 +46,11 @@ internal fun TrackpadSurface(
     val keepGesture = remember { RequestDisallowInterceptTouchEvent() }
     val cueInk = MaterialTheme.colorScheme.onSurface
     val feedback = remember(scope) { TrackpadFeedback(scope) }
-    val input = remember(settings, options, viewModel, view, scope, feedback, swipeArrows, density, threeFingerMiddleClick) {
+    val input = remember(settings, options, viewModel, view, scope, feedback, pointerMode, density, threeFingerMiddleClick) {
         val motion = TrackpadMotion(
             speed = settings.mouseSpeed,
             scrollSpeed = settings.mouseScrollSpeed,
-            naturalScroll = !settings.shouldInvertMouseScrollingDirection,
+            reverseScrollDirection = settings.shouldInvertMouseScrollingDirection,
             acceleration = options.acceleration,
             pointerPixelsPerDp = density,
             send = viewModel::sendTrackpadReport
@@ -60,7 +61,7 @@ internal fun TrackpadSurface(
             haptics = TrackpadHaptics(view.context),
             feedback = feedback,
             scope = scope,
-            swipeArrows = swipeArrows,
+            pointerMode = pointerMode,
             threeFingerMiddleClick = threeFingerMiddleClick,
             shortcut = viewModel::sendShortcut
         )
@@ -89,7 +90,7 @@ private class TrackpadInput(
     private val haptics: TrackpadHaptics,
     private val feedback: TrackpadFeedback,
     private val scope: CoroutineScope,
-    swipeArrows: Boolean,
+    pointerMode: PointerMode,
     private val threeFingerMiddleClick: Boolean,
     private val shortcut: (Int, Int) -> Unit
 ) {
@@ -137,7 +138,7 @@ private class TrackpadInput(
             feedback.show(FeedbackKind.forGesture(value), contactCenter)
             if (options.haptics) haptics.click()
         }
-    }, options.threeFingerDrag, options.browserNavigation, options.appZoom, options.twoFingerDoubleClick, swipeArrows)
+    }, options.threeFingerDrag, options.browserNavigation, options.appZoom, options.twoFingerDoubleClick, pointerMode)
 
     private fun click(button: Int, origin: Offset) {
         motion.buttons(button)

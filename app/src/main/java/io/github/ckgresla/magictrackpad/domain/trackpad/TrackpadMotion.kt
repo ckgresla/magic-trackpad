@@ -5,7 +5,7 @@ import kotlin.math.hypot
 internal class TrackpadMotion(
     private val speed: Float,
     private val scrollSpeed: Float,
-    private val naturalScroll: Boolean,
+    private val reverseScrollDirection: Boolean,
     private val acceleration: Boolean,
     private val pointerPixelsPerDp: Float = 1f,
     private val send: (Int, Int, Int, Int, Int) -> Unit
@@ -26,7 +26,7 @@ internal class TrackpadMotion(
     }
 
     fun scroll(dx: Float, dy: Float) {
-        val direction = if (naturalScroll) 1 else -1
+        val direction = if (reverseScrollDirection) 1 else -1
         remainingWheel += dy * direction * scrollSpeed / 13f
         remainingPan -= dx * direction * scrollSpeed / 13f
         emit()

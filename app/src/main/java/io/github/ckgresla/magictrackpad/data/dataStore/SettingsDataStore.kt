@@ -46,6 +46,7 @@ class SettingsDataStore(private val context: Context) {
 
         private const val MOUSE_SPEED_KEY = "mouse_speed_key"
         private const val MOUSE_SCROLL_SPEED_KEY = "mouse_scroll_speed_key"
+        private const val REVERSE_SCROLL_DIRECTION_KEY = "reverse_scroll_direction_key"
         private const val INVERT_MOUSE_SCROLLING_DIRECTION_KEY = "invert_mouse_scrolling_direction_key"
         private const val USE_GYROSCOPE_KEY = "use_gyroscope_key"
         private const val KEYBOARD_LANGUAGE = "keyboard_language"
@@ -71,7 +72,8 @@ class SettingsDataStore(private val context: Context) {
     private val useFullScreenKey = booleanPreferencesKey(FULL_SCREEN_KEY)
     private val mouseSpeedKey = floatPreferencesKey(MOUSE_SPEED_KEY)
     private val mouseScrollSpeedKey = floatPreferencesKey(MOUSE_SCROLL_SPEED_KEY)
-    private val invertMouseScrollingDirectionKey = booleanPreferencesKey(INVERT_MOUSE_SCROLLING_DIRECTION_KEY)
+    private val reverseScrollDirectionKey = booleanPreferencesKey(REVERSE_SCROLL_DIRECTION_KEY)
+    private val oldInvertMouseScrollingDirectionKey = booleanPreferencesKey(INVERT_MOUSE_SCROLLING_DIRECTION_KEY)
     private val useGyroscopeKey = booleanPreferencesKey(USE_GYROSCOPE_KEY)
     private val keyboardLanguageKey = stringPreferencesKey(KEYBOARD_LANGUAGE)
     private val mustClearInputFieldKey = booleanPreferencesKey(MUST_CLEAR_INPUT_FIELD_KEY)
@@ -147,7 +149,10 @@ class SettingsDataStore(private val context: Context) {
                 // ---- Mouse ----
                 mouseSpeed = preferences[mouseSpeedKey] ?: DEFAULT_MOUSE_SPEED,
                 mouseScrollSpeed = preferences[mouseScrollSpeedKey] ?: DEFAULT_MOUSE_SCROLL_SPEED,
-                shouldInvertMouseScrollingDirection = preferences[invertMouseScrollingDirectionKey] ?: DEFAULT_SHOULD_INVERT_MOUSE_SCROLLING_DIRECTION,
+                // Keep a direction that was explicitly chosen before the default was reversed.
+                shouldInvertMouseScrollingDirection = preferences[reverseScrollDirectionKey]
+                    ?: preferences[oldInvertMouseScrollingDirectionKey]?.not()
+                    ?: DEFAULT_SHOULD_INVERT_MOUSE_SCROLLING_DIRECTION,
                 useGyroscope = preferences[useGyroscopeKey] ?: DEFAULT_USE_GYROSCOPE,
 
                 // ---- Keyboard ----
@@ -198,7 +203,7 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun saveInvertMouseScrollingDirection(invertScrollingDirection: Boolean) {
         context.dataStore.edit {
-            it[invertMouseScrollingDirectionKey] = invertScrollingDirection
+            it[reverseScrollDirectionKey] = invertScrollingDirection
         }
     }
 

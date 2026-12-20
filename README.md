@@ -2,7 +2,7 @@
 
 An independent Android project for controlling a Mac over Bluetooth.
 
-Magic Trackpad turns a compatible Android phone into a Bluetooth mouse, keyboard and media remote for a Mac. The touch surface fills the display. The bottom dock shows connection status and opens movement keys, remote controls and trackpad settings. The arrow keys and left and right click buttons sit above the dock while the rest of the touch surface stays active. The swipe switch hides the arrow buttons and turns a one-finger swipe into the opposite arrow key until you turn the switch off.
+Magic Trackpad turns a compatible Android phone into a Bluetooth mouse, keyboard and media remote for a Mac. The touch surface fills the display. The bottom dock shows connection status and opens movement keys, remote controls and trackpad settings. The arrow keys and left and right click buttons sit above the dock while the rest of the touch surface stays active. The swipe switch hides the arrow buttons and turns a one-finger swipe into the opposite arrow key until you turn the switch off. The Scroll button beside it pans with one finger and keeps the arrow buttons visible. Tap the active mode again to return to pointer movement.
 
 Magic Trackpad uses Android's Bluetooth Classic HID Device profile. The main app needs Android 9 or newer, device firmware that supports that profile and a host that accepts standard Bluetooth HID. It operates locally without a Mac app, an account or an internet connection. Support for individual Bluetooth stacks and macOS releases varies.
 

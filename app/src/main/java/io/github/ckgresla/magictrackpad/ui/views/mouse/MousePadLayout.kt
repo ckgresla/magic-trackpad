@@ -21,6 +21,7 @@ import io.github.ckgresla.magictrackpad.R
 import io.github.ckgresla.magictrackpad.common.utils.AppIcons
 import io.github.ckgresla.magictrackpad.domain.entities.remoteInput.MouseAction
 import io.github.ckgresla.magictrackpad.domain.entities.settings.RemoteSettings
+import io.github.ckgresla.magictrackpad.domain.trackpad.PointerMode
 import io.github.ckgresla.magictrackpad.presentation.viewmodel.RemoteViewModel
 import io.github.ckgresla.magictrackpad.ui.components.DefaultElevatedCard
 import io.github.ckgresla.magictrackpad.ui.views.trackpad.TrackpadOptions
@@ -55,7 +56,7 @@ internal fun MousePadLayout(
                     settings = settings,
                     options = options,
                     viewModel = viewModel,
-                    swipeArrows = false,
+                    pointerMode = PointerMode.POINTER,
                     modifier = Modifier.fillMaxSize(),
                     threeFingerMiddleClick = true
                 )
