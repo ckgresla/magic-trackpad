@@ -11,6 +11,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.RequestDisallowInterceptTouchEvent
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -41,6 +42,7 @@ internal fun TrackpadSurface(
     val density = LocalDensity.current.density
     val view = LocalView.current
     val scope = rememberCoroutineScope()
+    val keepGesture = remember { RequestDisallowInterceptTouchEvent() }
     val cueInk = MaterialTheme.colorScheme.onSurface
     val feedback = remember(scope) { TrackpadFeedback(scope) }
     val input = remember(settings, options, viewModel, view, scope, feedback, swipeArrows, density, threeFingerMiddleClick) {
@@ -69,8 +71,13 @@ internal fun TrackpadSurface(
     Box(
         modifier
             .drawBehind { with(feedback) { drawCue(cueInk) } }
-            .pointerInteropFilter { event ->
+            .pointerInteropFilter(requestDisallowInterceptTouchEvent = keepGesture) { event ->
+                // A drag that starts on the pad stays with it when it crosses into the scrollable remote.
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) keepGesture(true)
                 input.onTouch(event, density)
+                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                    keepGesture(false)
+                }
                 true
             }
     )
