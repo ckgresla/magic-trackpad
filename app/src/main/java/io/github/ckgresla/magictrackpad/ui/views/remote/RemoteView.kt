@@ -6,14 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.ckgresla.magictrackpad.R
 import io.github.ckgresla.magictrackpad.common.utils.AppIcons
 import io.github.ckgresla.magictrackpad.domain.entities.remoteInput.ChannelButtonProperties
@@ -27,9 +26,9 @@ fun RemoteView(
     sendRemoteKeyReport: (ByteArray) -> Unit,
     sendKeyboardKeyReport: (ByteArray) -> Unit,
     modifier: Modifier = Modifier,
-    buttonShape: Shape = CircleShape
+    buttonShape: Shape = RoundedCornerShape(13.dp)
 ) {
-    val padding: Dp = dimensionResource(id = R.dimen.padding_normal)
+    val padding = 3.dp
 
     Column(modifier = modifier) {
         MultimediaButtonsLayout(
@@ -65,7 +64,8 @@ fun RemoteView(
                     properties = RemoteButtonProperties.VolumeMuteButton,
                     sendKeyReport = sendRemoteKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    shadowElevation = 0.dp
                 )
             }
 
@@ -76,21 +76,27 @@ fun RemoteView(
                     properties = ChannelButtonProperties.Channel1Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
 
                 ChannelSurfaceButton(
                     properties = ChannelButtonProperties.Channel4Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
 
                 ChannelSurfaceButton(
                     properties = ChannelButtonProperties.Channel7Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
             }
 
@@ -101,21 +107,27 @@ fun RemoteView(
                     properties = ChannelButtonProperties.Channel2Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
 
                 ChannelSurfaceButton(
                     properties = ChannelButtonProperties.Channel5Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
 
                 ChannelSurfaceButton(
                     properties = ChannelButtonProperties.Channel8Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
             }
 
@@ -126,21 +138,27 @@ fun RemoteView(
                     properties = ChannelButtonProperties.Channel3Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
 
                 ChannelSurfaceButton(
                     properties = ChannelButtonProperties.Channel6Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
 
                 ChannelSurfaceButton(
                     properties = ChannelButtonProperties.Channel9Button,
                     sendKeyReport = sendKeyboardKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    percent = .32f,
+                    shadowElevation = 0.dp
                 )
             }
 
@@ -162,7 +180,8 @@ fun RemoteView(
                     properties = RemoteButtonProperties.ClosedCaptionsButton,
                     sendKeyReport = sendRemoteKeyReport,
                     modifier = Modifier.weight(1f).padding(padding),
-                    shape = buttonShape
+                    shape = buttonShape,
+                    shadowElevation = 0.dp
                 )
             }
         }
@@ -175,35 +194,41 @@ fun RemoteView(
                 properties = RemoteButtonProperties.BackButton,
                 sendKeyReport = sendRemoteKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                shadowElevation = 0.dp
             )
 
             RemoteIconSurfaceButton(
                 properties = RemoteButtonProperties.HomeButton,
                 sendKeyReport = sendRemoteKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                shadowElevation = 0.dp
             )
 
             ChannelSurfaceButton(
                 properties = ChannelButtonProperties.Channel0Button,
                 sendKeyReport = sendKeyboardKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                percent = .32f,
+                shadowElevation = 0.dp
             )
 
             RemoteIconSurfaceButton(
                 properties = RemoteButtonProperties.MenuButton,
                 sendKeyReport = sendRemoteKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                shadowElevation = 0.dp
             )
 
             RemoteIconSurfaceButton(
                 properties = RemoteButtonProperties.PowerButton,
                 sendKeyReport = sendRemoteKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                shadowElevation = 0.dp
             )
         }
     }
@@ -215,9 +240,9 @@ fun MinimalistRemoteView(
     onTVChannelButtonsChanged: () -> Unit,
     onMoreButtonsVisibleChanged: () -> Unit,
     modifier: Modifier = Modifier,
-    buttonShape: Shape = CircleShape
+    buttonShape: Shape = RoundedCornerShape(13.dp)
 ) {
-    val padding: Dp = dimensionResource(id = R.dimen.padding_normal)
+    val padding = 3.dp
 
     Column(modifier = modifier) {
         MultimediaButtonsLayout(
@@ -256,14 +281,16 @@ fun MinimalistRemoteView(
                         properties = RemoteButtonProperties.VolumeMuteButton,
                         sendKeyReport = sendRemoteKeyReport,
                         modifier = Modifier.weight(1f).padding(padding),
-                        shape = buttonShape
+                        shape = buttonShape,
+                        shadowElevation = 0.dp
                     )
 
                     RemoteIconSurfaceButton(
                         properties = RemoteButtonProperties.ClosedCaptionsButton,
                         sendKeyReport = sendRemoteKeyReport,
                         modifier = Modifier.weight(1f).padding(padding),
-                        shape = buttonShape
+                        shape = buttonShape,
+                        shadowElevation = 0.dp
                     )
                 }
 
@@ -312,28 +339,32 @@ fun MinimalistRemoteView(
                 properties = RemoteButtonProperties.BackButton,
                 sendKeyReport = sendRemoteKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                shadowElevation = 0.dp
             )
 
             RemoteIconSurfaceButton(
                 properties = RemoteButtonProperties.HomeButton,
                 sendKeyReport = sendRemoteKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                shadowElevation = 0.dp
             )
 
             RemoteIconSurfaceButton(
                 properties = RemoteButtonProperties.MenuButton,
                 sendKeyReport = sendRemoteKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                shadowElevation = 0.dp
             )
 
             RemoteIconSurfaceButton(
                 properties = RemoteButtonProperties.PowerButton,
                 sendKeyReport = sendRemoteKeyReport,
                 modifier = Modifier.weight(1f).padding(padding),
-                shape = buttonShape
+                shape = buttonShape,
+                shadowElevation = 0.dp
             )
         }
     }

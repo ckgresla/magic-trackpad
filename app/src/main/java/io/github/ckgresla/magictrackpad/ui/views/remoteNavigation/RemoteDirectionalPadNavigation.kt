@@ -36,7 +36,8 @@ fun RemoteDirectionalPadNavigation(
     sendKeyboardKeyReport: (ByteArray) -> Unit,
     useEnterForSelection: Boolean,
     modifier: Modifier = Modifier,
-    elevation: Dp = surfaceElevationMedium()
+    elevation: Dp = surfaceElevationMedium(),
+    shadowElevation: Dp = surfaceElevationShadow()
 ) {
     val upButtonProperties = RemoteButtonProperties.MenuUpButton
     val downButtonProperties = RemoteButtonProperties.MenuDownButton
@@ -46,7 +47,7 @@ fun RemoteDirectionalPadNavigation(
 
     Box(
         modifier = modifier.shadow(
-            elevation = surfaceElevationShadow(),
+            elevation = shadowElevation,
             shape = CircleShape
         )
     ) {

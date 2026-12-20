@@ -31,36 +31,16 @@ import androidx.compose.ui.unit.dp
 import io.github.ckgresla.magictrackpad.domain.trackpad.Gesture
 
 @Composable
-internal fun TrackpadControls(
-    deviceName: String,
+internal fun MacShortcuts(
     onDismiss: () -> Unit,
-    onShortcut: (MacCommand) -> Unit,
-    onConsumerAction: (Int) -> Unit,
-    openLegacyRemote: () -> Unit
+    onShortcut: (MacCommand) -> Unit
 ) {
-    TrackpadPanel("Controls", onDismiss) {
-        if (deviceName.isNotBlank()) {
-            Text(deviceName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Section("Display and sound")
-        ControlPair("Brightness down", "Brightness up", { onConsumerAction(0x70) }, { onConsumerAction(0x6F) })
-        ControlPair("Volume down", "Volume up", { onConsumerAction(0xEA) }, { onConsumerAction(0xE9) })
-        ControlPair("Mute", "Play / pause", { onConsumerAction(0xE2) }, { onConsumerAction(0xCD) })
-        ControlPair("Previous track", "Next track", { onConsumerAction(0xB6) }, { onConsumerAction(0xB5) })
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Section("Mac shortcuts")
+    TrackpadPanel("Mac shortcuts", onDismiss) {
         ShortcutPair(MacCommand.COPY, MacCommand.PASTE, onShortcut)
         ShortcutPair(MacCommand.UNDO, MacCommand.REDO, onShortcut)
         ShortcutPair(MacCommand.APP_SWITCH, MacCommand.MISSION_CONTROL, onShortcut)
         ShortcutPair(MacCommand.APP_EXPOSE, MacCommand.SHOW_DESKTOP, onShortcut)
         ShortcutPair(MacCommand.PREVIOUS_DESKTOP, MacCommand.NEXT_DESKTOP, onShortcut)
-        Text(
-            "Shortcuts follow your Mac’s keyboard settings. Brightness depends on the display.",
-            modifier = Modifier.padding(vertical = 8.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        OutlinedButton(onClick = openLegacyRemote) { Text("Open full remote") }
     }
 }
 

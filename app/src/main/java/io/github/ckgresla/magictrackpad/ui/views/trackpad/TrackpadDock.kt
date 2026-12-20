@@ -74,6 +74,7 @@ internal fun TrackpadDock(
     panel: DockPanel?,
     connected: Boolean,
     hostName: String,
+    fullRemote: Boolean,
     swipeArrows: Boolean,
     onToggleSwipe: () -> Unit,
     onConnection: () -> Unit,
@@ -84,7 +85,7 @@ internal fun TrackpadDock(
     onClickMouse: (MouseAction) -> Unit,
     onMedia: (Int) -> Unit,
     onKeyboard: () -> Unit,
-    onMore: () -> Unit,
+    onFullRemote: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -118,7 +119,7 @@ internal fun TrackpadDock(
                     when (current) {
                         DockPanel.CONNECTION -> ConnectionPanel(hostName, onDisconnect)
                         DockPanel.MOVEMENT -> MovementPanel(swipeArrows, onToggleSwipe, onArrow, onClickMouse)
-                        DockPanel.REMOTE -> RemotePanel(onMedia, onKeyboard, onMore)
+                        DockPanel.REMOTE -> RemotePanel(onMedia, onKeyboard, onFullRemote)
                     }
                 }
             }
@@ -146,9 +147,18 @@ internal fun TrackpadDock(
                 DockButton("Trackpad keys", selected = panel == DockPanel.MOVEMENT || swipeArrows, enabled = connected, onClick = {
                     onPanel(DockPanel.MOVEMENT)
                 }) { Icon(AppIcons.Gesture, contentDescription = null) }
-                DockButton("Remote", selected = panel == DockPanel.REMOTE, enabled = connected, onClick = {
-                    onPanel(DockPanel.REMOTE)
-                }) { Icon(AppIcons.RemoteControl, contentDescription = null) }
+                DockButton(
+                    label = if (fullRemote) "Return to trackpad" else "Remote",
+                    selected = fullRemote || panel == DockPanel.REMOTE,
+                    enabled = connected,
+                    onClick = { onPanel(DockPanel.REMOTE) }
+                ) {
+                    if (fullRemote) {
+                        FullRemoteIcon()
+                    } else {
+                        Icon(AppIcons.RemoteControl, contentDescription = null)
+                    }
+                }
                 DockButton("Trackpad settings", onClick = onSettings) { Icon(Icons.Rounded.Tune, contentDescription = null) }
             }
         }
@@ -216,7 +226,7 @@ private fun MovementPanel(
 }
 
 @Composable
-private fun RemotePanel(onMedia: (Int) -> Unit, onKeyboard: () -> Unit, onMore: () -> Unit) {
+private fun RemotePanel(onMedia: (Int) -> Unit, onKeyboard: () -> Unit, onFullRemote: () -> Unit) {
     Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             DockIcon("Brightness down", AppIcons.BrightnessDown) { onMedia(0x70) }
@@ -232,7 +242,7 @@ private fun RemotePanel(onMedia: (Int) -> Unit, onKeyboard: () -> Unit, onMore: 
             DockIcon("Next track", AppIcons.NextTrack) { onMedia(0xB5) }
             ButtonDivider()
             DockIcon("Keyboard and dictation", AppIcons.Keyboard, onKeyboard)
-            DockIcon("More remote controls", AppIcons.MoreVert, onMore)
+            DockButton("Open full remote", onClick = onFullRemote) { FullRemoteIcon() }
         }
     }
 }
@@ -243,7 +253,7 @@ private fun ButtonDivider() {
 }
 
 @Composable
-private fun DockIcon(label: String, icon: ImageVector, onClick: () -> Unit) {
+internal fun DockIcon(label: String, icon: ImageVector, onClick: () -> Unit) {
     DockButton(label, onClick = onClick) { Icon(icon, contentDescription = null) }
 }
 
@@ -278,6 +288,33 @@ private fun DockButton(
         },
         content = content
     )
+}
+
+@Composable
+private fun FullRemoteIcon() {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Canvas(Modifier.size(26.dp)) {
+        val stroke = 1.55.dp.toPx()
+        val centerX = size.width / 2f
+        val buttonRadius = 1.1.dp.toPx()
+        drawRoundRect(
+            color = ink,
+            topLeft = Offset(size.width * .27f, size.height * .07f),
+            size = Size(size.width * .46f, size.height * .86f),
+            cornerRadius = CornerRadius(3.1.dp.toPx()),
+            style = Stroke(stroke)
+        )
+        drawCircle(
+            ink,
+            radius = 2.7.dp.toPx(),
+            center = Offset(centerX, size.height * .34f),
+            style = Stroke(stroke)
+        )
+        for (row in listOf(.58f, .72f)) {
+            drawCircle(ink, buttonRadius, Offset(size.width * .41f, size.height * row))
+            drawCircle(ink, buttonRadius, Offset(size.width * .59f, size.height * row))
+        }
+    }
 }
 
 @Composable
