@@ -7,6 +7,7 @@ internal class TrackpadMotion(
     private val scrollSpeed: Float,
     private val naturalScroll: Boolean,
     private val acceleration: Boolean,
+    private val pointerPixelsPerDp: Float = 1f,
     private val send: (Int, Int, Int, Int, Int) -> Unit
 ) {
     private var remainingX = 0f
@@ -18,8 +19,9 @@ internal class TrackpadMotion(
     fun move(dx: Float, dy: Float, elapsedMillis: Long) {
         val velocity = hypot(dx, dy) / elapsedMillis.coerceIn(4, 30)
         val gain = if (acceleration) 1f + (velocity * .18f).coerceIn(0f, 1f) else 1f
-        remainingX += dx * speed * gain
-        remainingY += dy * speed * gain
+        val pointerGain = speed * gain * pointerPixelsPerDp
+        remainingX += dx * pointerGain
+        remainingY += dy * pointerGain
         emit()
     }
 

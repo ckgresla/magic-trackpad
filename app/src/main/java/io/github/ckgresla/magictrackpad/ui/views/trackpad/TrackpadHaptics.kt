@@ -7,6 +7,9 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.compose.runtime.staticCompositionLocalOf
+
+internal val LocalTrackpadButtonFeedback = staticCompositionLocalOf<() -> Unit> { {} }
 
 internal class TrackpadHaptics(context: Context) {
     @Suppress("DEPRECATION")

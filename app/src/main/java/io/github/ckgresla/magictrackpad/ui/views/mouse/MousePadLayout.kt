@@ -5,12 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.dimensionResource
@@ -18,82 +19,58 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.ckgresla.magictrackpad.R
 import io.github.ckgresla.magictrackpad.common.utils.AppIcons
-import io.github.ckgresla.magictrackpad.common.utils.Ref
 import io.github.ckgresla.magictrackpad.domain.entities.remoteInput.MouseAction
+import io.github.ckgresla.magictrackpad.domain.entities.settings.RemoteSettings
+import io.github.ckgresla.magictrackpad.presentation.viewmodel.RemoteViewModel
+import io.github.ckgresla.magictrackpad.ui.components.DefaultElevatedCard
+import io.github.ckgresla.magictrackpad.ui.views.trackpad.TrackpadOptions
+import io.github.ckgresla.magictrackpad.ui.views.trackpad.TrackpadSurface
 import io.github.ckgresla.magictrackpad.ui.components.customButtons.EmptySurfaceButton
 import io.github.ckgresla.magictrackpad.ui.components.customButtons.IconHoldButton
 
 @Composable
-fun MousePadLayout(
-    mouseSpeed: Float,
-    scrollSpeed: Float,
-    shouldInvertMouseScrollingDirection: Boolean,
-    useGyroscope: Boolean,
-    sendMouseInput: (MouseAction, Float, Float, Float) -> Unit,
+internal fun MousePadLayout(
+    settings: RemoteSettings,
+    options: TrackpadOptions,
+    viewModel: RemoteViewModel,
     modifier: Modifier = Modifier
 ) {
-    val mouseAction: Ref<MouseAction> = remember { Ref(MouseAction.NONE) }
+    DisposableEffect(viewModel) { onDispose { viewModel.clearRemoteMouseButtons() } }
 
-    if(useGyroscope) {
+    if (settings.useGyroscope) {
         MouseGyroscope(
-            mouseSpeed = mouseSpeed,
-            onMousePositionChange = { x: Float, y: Float ->
-                sendMouseInput(mouseAction.value, x, y, 0f)
-            }
+            mouseSpeed = settings.mouseSpeed,
+            onMousePositionChange = viewModel::moveRemotePointer
         )
     }
 
+    val seam = dimensionResource(R.dimen.padding_min)
     Column(modifier) {
-        Row(
-            modifier = Modifier
-                .weight(0.8f)
-                .padding(bottom = dimensionResource(id = R.dimen.padding_min))
-        ) {
-            MousePad(
-                mouseSpeed = mouseSpeed,
-                scrollSpeed = scrollSpeed,
-                sendMouseAction = {
-                    mouseAction.value = it
-                    sendMouseInput(mouseAction.value, 0f, 0f, 0f)
-                },
-                sendMousePosition = { x: Float, y: Float ->
-                    sendMouseInput(mouseAction.value, x, y, 0f)
-                },
-                sendMouseScroll = { wheel: Float ->
-                    val mouseWheel = wheel * if(shouldInvertMouseScrollingDirection) -1f else 1f
-                    sendMouseInput(mouseAction.value, 0f, 0f, mouseWheel)
-                },
-                shape = RoundedCornerShape(
-                    topStart = dimensionResource(id = R.dimen.card_corner_radius),
-                    topEnd = 0.dp,
-                    bottomEnd = 0.dp,
-                    bottomStart = 0.dp
-                ),
-                modifier = Modifier
-                    .weight(0.85f)
-                    .padding(end = dimensionResource(id = R.dimen.padding_min))
-            )
+        Row(Modifier.weight(0.8f).padding(bottom = seam)) {
+            DefaultElevatedCard(
+                modifier = Modifier.weight(0.85f).padding(end = seam),
+                shape = RoundedCornerShape(topStart = dimensionResource(R.dimen.card_corner_radius))
+            ) {
+                TrackpadSurface(
+                    settings = settings,
+                    options = options,
+                    viewModel = viewModel,
+                    swipeArrows = false,
+                    modifier = Modifier.fillMaxSize(),
+                    threeFingerMiddleClick = true
+                )
+            }
 
             ScrollMouseButtonsLayout(
-                scrollSpeed = scrollSpeed,
-                sendMouseScroll = {
-                    sendMouseInput(mouseAction.value, 0f, 0f, it)
-                },
-                modifier = Modifier
-                    .weight(0.15f)
-                    .padding(start = dimensionResource(id = R.dimen.padding_min))
+                scrollSpeed = settings.mouseScrollSpeed,
+                sendMouseScroll = viewModel::scrollRemoteWheel,
+                modifier = Modifier.weight(0.15f).padding(start = seam)
             )
         }
 
         MouseButtonsLayout(
-            sendMouseAction = {
-                mouseAction.value = it
-                sendMouseInput(mouseAction.value, 0f, 0f, 0f)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.2f)
-                .padding(top = dimensionResource(id = R.dimen.padding_min))
+            onButton = viewModel::setRemoteMouseButton,
+            modifier = Modifier.fillMaxWidth().weight(0.2f).padding(top = seam)
         )
     }
 }
@@ -102,15 +79,15 @@ fun MousePadLayout(
 
 @Composable
 private fun MouseButtonsLayout(
-    sendMouseAction: (MouseAction) -> Unit,
+    onButton: (MouseAction, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.Absolute.Left) {
 
         // Start
         EmptySurfaceButton(
-            touchDown = { sendMouseAction(MouseAction.MOUSE_CLICK_LEFT) },
-            touchUp = { sendMouseAction(MouseAction.NONE) },
+            touchDown = { onButton(MouseAction.MOUSE_CLICK_LEFT, true) },
+            touchUp = { onButton(MouseAction.MOUSE_CLICK_LEFT, false) },
             modifier = Modifier
                 .weight(0.38f)
                 .fillMaxHeight()
@@ -125,8 +102,8 @@ private fun MouseButtonsLayout(
 
         // Center
         EmptySurfaceButton(
-            touchDown = { sendMouseAction(MouseAction.MOUSE_CLICK_MIDDLE) },
-            touchUp = { sendMouseAction(MouseAction.NONE) },
+            touchDown = { onButton(MouseAction.MOUSE_CLICK_MIDDLE, true) },
+            touchUp = { onButton(MouseAction.MOUSE_CLICK_MIDDLE, false) },
             modifier = Modifier
                 .weight(0.24f)
                 .fillMaxHeight()
@@ -138,8 +115,8 @@ private fun MouseButtonsLayout(
 
         // End
         EmptySurfaceButton(
-            touchDown = { sendMouseAction(MouseAction.MOUSE_CLICK_RIGHT) },
-            touchUp = { sendMouseAction(MouseAction.NONE) },
+            touchDown = { onButton(MouseAction.MOUSE_CLICK_RIGHT, true) },
+            touchUp = { onButton(MouseAction.MOUSE_CLICK_RIGHT, false) },
             modifier = Modifier
                 .weight(0.38f)
                 .fillMaxHeight()
@@ -159,7 +136,7 @@ private fun MouseButtonsLayout(
 @Composable
 private fun ScrollMouseButtonsLayout(
     scrollSpeed: Float,
-    sendMouseScroll: (Float) -> Unit,
+    sendMouseScroll: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -167,10 +144,10 @@ private fun ScrollMouseButtonsLayout(
             image = AppIcons.MouseScrollUp,
             contentDescription = stringResource(id = R.string.mouse_wheel_up),
             onHold = {
-                sendMouseScroll(1f)
+                sendMouseScroll(1)
             },
             onRelease = {
-                sendMouseScroll(0f)
+                sendMouseScroll(0)
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -184,10 +161,10 @@ private fun ScrollMouseButtonsLayout(
             image = AppIcons.MouseScrollDown,
             contentDescription = stringResource(id = R.string.mouse_wheel_down),
             onHold = {
-                sendMouseScroll(-1f)
+                sendMouseScroll(-1)
             },
             onRelease = {
-                sendMouseScroll(0f)
+                sendMouseScroll(0)
             },
             modifier = Modifier
                 .fillMaxWidth()

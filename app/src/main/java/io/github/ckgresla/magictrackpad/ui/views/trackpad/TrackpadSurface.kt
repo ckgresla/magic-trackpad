@@ -35,19 +35,21 @@ internal fun TrackpadSurface(
     options: TrackpadOptions,
     viewModel: RemoteViewModel,
     swipeArrows: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    threeFingerMiddleClick: Boolean = false
 ) {
     val density = LocalDensity.current.density
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val cueInk = MaterialTheme.colorScheme.onSurface
     val feedback = remember(scope) { TrackpadFeedback(scope) }
-    val input = remember(settings, options, viewModel, view, scope, feedback, swipeArrows) {
+    val input = remember(settings, options, viewModel, view, scope, feedback, swipeArrows, density, threeFingerMiddleClick) {
         val motion = TrackpadMotion(
             speed = settings.mouseSpeed,
             scrollSpeed = settings.mouseScrollSpeed,
             naturalScroll = !settings.shouldInvertMouseScrollingDirection,
             acceleration = options.acceleration,
+            pointerPixelsPerDp = density,
             send = viewModel::sendTrackpadReport
         )
         TrackpadInput(
@@ -57,6 +59,7 @@ internal fun TrackpadSurface(
             feedback = feedback,
             scope = scope,
             swipeArrows = swipeArrows,
+            threeFingerMiddleClick = threeFingerMiddleClick,
             shortcut = viewModel::sendShortcut
         )
     }
@@ -80,6 +83,7 @@ private class TrackpadInput(
     private val feedback: TrackpadFeedback,
     private val scope: CoroutineScope,
     swipeArrows: Boolean,
+    private val threeFingerMiddleClick: Boolean,
     private val shortcut: (Int, Int) -> Unit
 ) {
     private var pendingClick: Job? = null
@@ -117,7 +121,10 @@ private class TrackpadInput(
                 shortcut(0, arrow.usage)
             } else {
                 val action = options.shortcut(value)
-                if (action == MacCommand.NONE) return
+                if (action == MacCommand.NONE) {
+                    if (value == Gesture.THREE_TAP && threeFingerMiddleClick) click(4, contactCenter)
+                    return
+                }
                 shortcut(action.modifiers, action.key)
             }
             feedback.show(FeedbackKind.forGesture(value), contactCenter)

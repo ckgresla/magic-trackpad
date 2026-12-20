@@ -126,12 +126,17 @@ private fun ShortcutPair(left: MacCommand, right: MacCommand, onShortcut: (MacCo
 
 @Composable
 private fun Toggle(label: String, checked: Boolean, description: String? = null, onChange: (Boolean) -> Unit) {
+    val feedback = LocalTrackpadButtonFeedback.current
+    val toggle: (Boolean) -> Unit = {
+        feedback()
+        onChange(it)
+    }
     ListItem(
         headlineContent = { Text(label) },
         supportingContent = description?.let { { Text(it) } },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = toggle) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable { onChange(!checked) }
+        modifier = Modifier.clickable { toggle(!checked) }
     )
 }
 

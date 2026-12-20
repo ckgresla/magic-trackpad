@@ -95,17 +95,23 @@ internal class TrackpadGestures(
                     mode = Mode.DONE
                 }
             } else {
-                if ((mode == Mode.WAITING || mode == Mode.POINTER) && travel >= 4f &&
-                    (tapDrag || (mode == Mode.WAITING && time - started >= 260))
+                val startingMotion = mode == Mode.WAITING && travel >= 4f
+                if (travel >= 4f && (startingMotion || mode == Mode.POINTER) &&
+                    (tapDrag || (startingMotion && time - started >= 260))
                 ) {
                     output.buttons(1)
                     held = true
                     mode = Mode.DRAG
                     lastTap = -1_000L
-                } else if (mode == Mode.WAITING && travel >= 4f) {
+                } else if (startingMotion) {
                     mode = Mode.POINTER
                 }
-                if (mode == Mode.POINTER || mode == Mode.DRAG) output.move(dx, dy, time - lastFrame)
+                if (startingMotion) {
+                    // The tap threshold classifies the gesture without swallowing its first movement.
+                    output.move(travelX, travelY, time - started)
+                } else if (mode == Mode.POINTER || mode == Mode.DRAG) {
+                    output.move(dx, dy, time - lastFrame)
+                }
             }
             2 -> twoFingers(current, dx, dy, travelX, travelY, travel)
             3, 4 -> {

@@ -33,7 +33,9 @@ class RemoteViewModel(
     fun cancelInput() {
         sendTextJob?.cancel()
         sendReport(KEYBOARD_REPORT_ID, HidReports.keyboard())
-        sendTrackpadReport(0, 0, 0, 0, 0)
+        padButtons = 0
+        remoteButtons = 0
+        sendMouse()
         sendReport(REMOTE_REPORT_ID, HidReports.consumer())
     }
 
@@ -46,24 +48,47 @@ class RemoteViewModel(
     // Remote
     val sendRemoteReport: (ByteArray) -> Unit = { bytes -> sendReport(REMOTE_REPORT_ID, bytes) }
 
-    // Mouse
-    val sendMouseReport: (MouseAction, Float, Float, Float) -> Unit = { input, x, y, wheel ->
-        sendTrackpadReport(input.byte.toInt(), x.roundToInt(), y.roundToInt(), wheel.roundToInt(), 0)
+    // Touch gestures and the full remote's dedicated buttons can be held independently.
+    private var padButtons = 0
+    private var remoteButtons = 0
+
+    private fun sendMouse(x: Int = 0, y: Int = 0, wheel: Int = 0, pan: Int = 0) {
+        sendReport(MOUSE_REPORT_ID, HidReports.mouse(padButtons or remoteButtons, x, y, wheel, pan))
     }
 
-    private var heldMouseButtons = 0
-
     fun sendTrackpadReport(buttons: Int, x: Int, y: Int, wheel: Int, pan: Int) {
-        heldMouseButtons = buttons
-        sendReport(MOUSE_REPORT_ID, HidReports.mouse(buttons, x, y, wheel, pan))
+        padButtons = buttons
+        sendMouse(x, y, wheel, pan)
+    }
+
+    fun setRemoteMouseButton(action: MouseAction, pressed: Boolean) {
+        val button = action.byte.toInt()
+        val next = if (pressed) remoteButtons or button else remoteButtons and button.inv()
+        if (remoteButtons == next) return
+        remoteButtons = next
+        sendMouse()
+    }
+
+    fun clearRemoteMouseButtons() {
+        if (remoteButtons == 0) return
+        remoteButtons = 0
+        sendMouse()
+    }
+
+    fun moveRemotePointer(x: Float, y: Float) {
+        sendMouse(x.roundToInt(), y.roundToInt())
+    }
+
+    fun scrollRemoteWheel(wheel: Int) {
+        sendMouse(wheel = wheel)
     }
 
     fun sendMouseClick(action: MouseAction) {
         val button = action.byte.toInt()
-        val held = heldMouseButtons
+        val held = padButtons or remoteButtons
         if (button == 0 || held and button != 0) return
         sendReport(MOUSE_REPORT_ID, HidReports.mouse(held or button))
-        sendReport(MOUSE_REPORT_ID, HidReports.mouse(held))
+        sendMouse()
     }
 
     fun sendShortcut(modifiers: Int, usage: Int) {

@@ -208,6 +208,32 @@ class TrackpadTest {
     }
 
     @Test
+    fun pointerMotionKeepsDistanceBeforeTheTapThreshold() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, true, false)
+        engine.update(0, touches(0f))
+        engine.update(10, touches(1f))
+        engine.update(20, touches(3f))
+        assertTrue(output.moves.isEmpty())
+        engine.update(30, touches(5f))
+        engine.update(40, touches(8f))
+        engine.update(50, emptyList())
+        assertEquals(listOf(5f to 0f, 3f to 0f), output.moves)
+        assertTrue(output.buttons.isEmpty())
+    }
+
+    @Test
+    fun pointerPixelsPerDpDoNotChangeScrollSensitivity() {
+        val reports = mutableListOf<List<Int>>()
+        val motion = TrackpadMotion(1f, 1f, true, false, pointerPixelsPerDp = 2.625f) { buttons, x, y, wheel, pan ->
+            reports += listOf(buttons, x, y, wheel, pan)
+        }
+        motion.move(16f, -8f, 16)
+        motion.scroll(13f, 26f)
+        assertEquals(listOf(listOf(0, 42, -21, 0, 0), listOf(0, 0, 0, 2, -1)), reports)
+    }
+
+    @Test
     fun fractionalMotionAccumulatesAndScrollPreservesBothAxes() {
         val reports = mutableListOf<List<Int>>()
         val motion = TrackpadMotion(1f, 1f, true, false) { button, x, y, wheel, pan ->

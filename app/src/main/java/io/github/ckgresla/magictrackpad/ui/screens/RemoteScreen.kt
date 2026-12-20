@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import io.github.ckgresla.magictrackpad.common.utils.AppIcons
 import io.github.ckgresla.magictrackpad.common.utils.getKeyboardLayout
 import io.github.ckgresla.magictrackpad.domain.entities.RemoteNavigationEntity
-import io.github.ckgresla.magictrackpad.domain.entities.remoteInput.MouseAction
 import io.github.ckgresla.magictrackpad.domain.entities.remoteInput.PhysicalVolumeButtonAction
 import io.github.ckgresla.magictrackpad.domain.entities.remoteInput.keyboard.KeyboardLanguage
 import io.github.ckgresla.magictrackpad.domain.entities.remoteInput.keyboard.virtualKeyboard.VirtualKeyboardLayout
@@ -54,12 +53,14 @@ import io.github.ckgresla.magictrackpad.ui.views.remote.TVChannelDialog
 import io.github.ckgresla.magictrackpad.ui.views.remoteNavigation.RemoteDirectionalPadNavigation
 import io.github.ckgresla.magictrackpad.ui.views.remoteNavigation.RemoteSwipeNavigation
 import io.github.ckgresla.magictrackpad.ui.views.trackpad.DockIcon
+import io.github.ckgresla.magictrackpad.ui.views.trackpad.TrackpadOptions
 
 private enum class NavigationToggle { DIRECTION, MOUSE }
 
 @Composable
 internal fun RemoteScreen(
     settings: RemoteSettings,
+    options: TrackpadOptions,
     onKeyboard: () -> Unit,
     onShortcuts: () -> Unit,
     remoteViewModel: RemoteViewModel,
@@ -139,9 +140,8 @@ internal fun RemoteScreen(
         }
         NavigationLayout(
             remoteSettings = settings,
-            sendRemoteKeyReport = remoteViewModel.sendRemoteReport,
-            sendKeyboardKeyReport = remoteViewModel.sendKeyboardReport,
-            sendMouseKeyReport = remoteViewModel.sendMouseReport,
+            options = options,
+            remoteViewModel = remoteViewModel,
             navigationToggle = navigation,
             modifier = padSize
         )
@@ -221,9 +221,8 @@ private fun RemoteButtonsLayouts(
 @Composable
 private fun NavigationLayout(
     remoteSettings: RemoteSettings,
-    sendRemoteKeyReport: (ByteArray) -> Unit,
-    sendKeyboardKeyReport: (ByteArray) -> Unit,
-    sendMouseKeyReport: (input: MouseAction, x: Float, y: Float, wheel: Float) -> Unit,
+    options: TrackpadOptions,
+    remoteViewModel: RemoteViewModel,
     navigationToggle: NavigationToggle,
     modifier: Modifier
 ) {
@@ -232,19 +231,17 @@ private fun NavigationLayout(
             NavigationToggle.DIRECTION -> {
                 RemotePadLayout(
                     remoteNavigationMode = remoteSettings.remoteNavigationEntity,
-                    sendRemoteKeyReport = sendRemoteKeyReport,
-                    sendKeyboardKeyReport = sendKeyboardKeyReport,
+                    sendRemoteKeyReport = remoteViewModel.sendRemoteReport,
+                    sendKeyboardKeyReport = remoteViewModel.sendKeyboardReport,
                     useEnterForSelection = remoteSettings.useEnterForSelection,
                 )
             }
 
             NavigationToggle.MOUSE -> {
                 MousePadLayout(
-                    mouseSpeed = remoteSettings.mouseSpeed,
-                    scrollSpeed = remoteSettings.mouseScrollSpeed,
-                    shouldInvertMouseScrollingDirection = remoteSettings.shouldInvertMouseScrollingDirection,
-                    useGyroscope = remoteSettings.useGyroscope,
-                    sendMouseInput = sendMouseKeyReport,
+                    settings = remoteSettings,
+                    options = options,
+                    viewModel = remoteViewModel,
                     modifier = Modifier.fillMaxSize()
                 )
             }

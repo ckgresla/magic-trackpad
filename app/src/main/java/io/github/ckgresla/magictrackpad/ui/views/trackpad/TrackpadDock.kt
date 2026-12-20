@@ -89,6 +89,7 @@ internal fun TrackpadDock(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val feedback = LocalTrackpadButtonFeedback.current
     val dark = colors.surface.luminance() < .3f
     val dotColor = if (connected) {
         if (dark) Color(0xFF95D7A7) else Color(0xFF4F8A67)
@@ -137,7 +138,10 @@ internal fun TrackpadDock(
                     }
                 } else {
                     TextButton(
-                        onClick = onConnection,
+                        onClick = {
+                            feedback()
+                            onConnection()
+                        },
                         modifier = Modifier.semantics { contentDescription = connectionLabel }
                     ) {
                         Box(Modifier.size(7.dp).background(dotColor, CircleShape))
@@ -167,6 +171,7 @@ internal fun TrackpadDock(
 
 @Composable
 private fun ConnectionPanel(hostName: String, onDisconnect: () -> Unit) {
+    val feedback = LocalTrackpadButtonFeedback.current
     Row(
         Modifier.widthIn(max = 310.dp).padding(start = 16.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -179,7 +184,10 @@ private fun ConnectionPanel(hostName: String, onDisconnect: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)
         )
-        TextButton(onClick = onDisconnect) { Text("Disconnect") }
+        TextButton(onClick = {
+            feedback()
+            onDisconnect()
+        }) { Text("Disconnect") }
     }
 }
 
@@ -266,6 +274,7 @@ private fun DockButton(
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val feedback = LocalTrackpadButtonFeedback.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val fill by animateColorAsState(
@@ -274,7 +283,10 @@ private fun DockButton(
         label = "Dock button press"
     )
     IconButton(
-        onClick = onClick,
+        onClick = {
+            feedback()
+            onClick()
+        },
         enabled = enabled,
         interactionSource = source,
         colors = IconButtonDefaults.iconButtonColors(

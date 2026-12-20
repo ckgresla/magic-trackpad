@@ -12,6 +12,8 @@ The Android Gradle project lives at the root. The source imports the pinned upst
 | Mac chords and preferences | `ui/views/trackpad/TrackpadOptions.kt` defines choices. The phone stores preferences locally. |
 | Connected interface | `TrackpadScreen.kt` hosts the immersive pad, keyboard, controls and settings. The upstream remote remains accessible from Controls. |
 
+The main and full-remote touchpads use the same touch and gesture code. Pointer movement uses physical-pixel scale while gesture thresholds and scrolling stay density-independent. The full remote's dedicated mouse-button holds are combined with buttons pressed by touch gestures.
+
 Touch samples are processed on arrival and sent as relative reports. There is no input queue or network transport. The touch pad cancels its current gesture when it leaves the screen or loses the active Activity. The connection can stay active while the phone is in use elsewhere. The Android Bluetooth bond is the trust boundary for an incoming HID session. The app delivers reports to one active bonded host.
 
 The mouse uses report ID 2 with five bytes for buttons, X, Y, wheel and pan. The keyboard uses ID 1 with the standard eight-byte layout. The upstream UI's two-byte key representation is expanded at the Bluetooth boundary. Consumer control uses ID 3 with one 16-bit usage. Android receives these IDs separately from the report payloads.

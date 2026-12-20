@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,117 +122,112 @@ internal fun TrackpadScreen(
         PhysicalVolumeButtonsHandler(settings.physicalVolumeUpButtonAction, settings.physicalVolumeDownButtonAction, viewModel)
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        if (connected && !fullRemote && panel == null) {
-            TrackpadSurface(settings, options, viewModel, swipeArrows, Modifier.fillMaxSize())
-        }
-
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (connected && fullRemote) {
-                    RemoteScreen(
-                        settings = settings,
-                        onKeyboard = { panel = Panel.KEYBOARD },
-                        onShortcuts = { panel = Panel.SHORTCUTS },
-                        remoteViewModel = viewModel,
-                        modifier = Modifier.fillMaxSize().windowInsetsPadding(
-                            WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                        )
-                    )
-                }
+    CompositionLocalProvider(LocalTrackpadButtonFeedback provides {
+        if (options.haptics) haptics.click()
+    }) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+            if (connected && !fullRemote && panel == null) {
+                TrackpadSurface(settings, options, viewModel, swipeArrows, Modifier.fillMaxSize())
             }
 
-            TrackpadDock(
-                panel = dockPanel.takeIf { panel == null },
-                connected = connected,
-                hostName = connection.deviceName,
-                fullRemote = fullRemote,
-                swipeArrows = swipeArrows,
-                onToggleSwipe = { swipeArrows = !swipeArrows },
-                onConnection = {
-                    if (connected) {
-                        dockPanel = DockPanel.CONNECTION.takeUnless { dockPanel == it }
-                    } else {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (connected && fullRemote) {
+                        RemoteScreen(
+                            settings = settings,
+                            options = options,
+                            onKeyboard = { panel = Panel.KEYBOARD },
+                            onShortcuts = { panel = Panel.SHORTCUTS },
+                            remoteViewModel = viewModel,
+                            modifier = Modifier.fillMaxSize().windowInsetsPadding(
+                                WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                            )
+                        )
+                    }
+                }
+
+                TrackpadDock(
+                    panel = dockPanel.takeIf { panel == null },
+                    connected = connected,
+                    hostName = connection.deviceName,
+                    fullRemote = fullRemote,
+                    swipeArrows = swipeArrows,
+                    onToggleSwipe = { swipeArrows = !swipeArrows },
+                    onConnection = {
+                        if (connected) {
+                            dockPanel = DockPanel.CONNECTION.takeUnless { dockPanel == it }
+                        } else {
+                            dockPanel = null
+                            openConnections()
+                        }
+                    },
+                    onPanel = { next ->
+                        if (fullRemote) {
+                            viewModel.cancelInput()
+                            fullRemote = false
+                            dockPanel = next
+                        } else {
+                            dockPanel = next.takeUnless { dockPanel == it }
+                        }
+                    },
+                    onSettings = { panel = Panel.SETTINGS },
+                    onDisconnect = {
                         dockPanel = null
-                        openConnections()
-                    }
-                },
-                onPanel = { next ->
-                    if (fullRemote) {
-                        viewModel.cancelInput()
-                        fullRemote = false
-                        dockPanel = next
-                    } else {
-                        dockPanel = next.takeUnless { dockPanel == it }
-                    }
-                },
-                onSettings = { panel = Panel.SETTINGS },
-                onDisconnect = {
-                    dockPanel = null
-                    viewModel.disconnectDevice()
-                },
-                onArrow = { key ->
-                    if (connected) {
-                        viewModel.sendShortcut(0, key.usage)
-                        if (options.haptics) haptics.click()
-                    }
-                },
-                onClickMouse = { action ->
-                    if (connected) {
-                        viewModel.sendMouseClick(action)
-                        if (options.haptics) haptics.click()
-                    }
-                },
-                onMedia = { usage -> if (connected) viewModel.sendConsumerAction(usage) },
-                onKeyboard = { if (connected) panel = Panel.KEYBOARD },
-                onFullRemote = {
-                    if (connected) {
-                        viewModel.cancelInput()
-                        dockPanel = null
-                        fullRemote = true
-                    }
-                },
-                modifier = Modifier
-                    .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility.only(WindowInsetsSides.Bottom))
-                    .padding(horizontal = 8.dp, vertical = 16.dp)
+                        viewModel.disconnectDevice()
+                    },
+                    onArrow = { key -> if (connected) viewModel.sendShortcut(0, key.usage) },
+                    onClickMouse = { action -> if (connected) viewModel.sendMouseClick(action) },
+                    onMedia = { usage -> if (connected) viewModel.sendConsumerAction(usage) },
+                    onKeyboard = { if (connected) panel = Panel.KEYBOARD },
+                    onFullRemote = {
+                        if (connected) {
+                            viewModel.cancelInput()
+                            dockPanel = null
+                            fullRemote = true
+                        }
+                    },
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility.only(WindowInsetsSides.Bottom))
+                        .padding(horizontal = 8.dp, vertical = 16.dp)
+                )
+            }
+        }
+
+        if (connection.state == BluetoothHidDevice.STATE_DISCONNECTING) {
+            LoadingDialog(
+                title = "Disconnecting",
+                message = connection.deviceName,
+                buttonText = "Stop Bluetooth session",
+                onButtonClick = { BluetoothHidService.stop(context) }
             )
         }
-    }
 
-    if (connection.state == BluetoothHidDevice.STATE_DISCONNECTING) {
-        LoadingDialog(
-            title = "Disconnecting",
-            message = connection.deviceName,
-            buttonText = "Stop Bluetooth session",
-            onButtonClick = { BluetoothHidService.stop(context) }
-        )
-    }
-
-    when (panel) {
-        Panel.KEYBOARD -> KeyboardModalBottomSheet(
-            useAdvancedKeyboard = settings.useAdvancedKeyboard,
-            keyboardLanguage = settings.keyboardLanguage,
-            mustClearInputField = settings.mustClearInputField,
-            sendKeyboardKeyReport = viewModel.sendKeyboardReport,
-            sendTextReport = viewModel.sendTextReport,
-            onShowKeyboardChanged = { if (!it) panel = null }
-        )
-        Panel.SHORTCUTS -> MacShortcuts(
-            onDismiss = { panel = null },
-            onShortcut = { viewModel.sendShortcut(it.modifiers, it.key) }
-        )
-        Panel.SETTINGS -> TrackpadSettings(
-            options = options,
-            onOptions = {
-                options = it
-                it.save(prefs)
-            },
-            onDismiss = { panel = null },
-            onOpenAppSettings = {
-                panel = null
-                openAppSettings()
-            }
-        )
-        null -> Unit
+        when (panel) {
+            Panel.KEYBOARD -> KeyboardModalBottomSheet(
+                useAdvancedKeyboard = settings.useAdvancedKeyboard,
+                keyboardLanguage = settings.keyboardLanguage,
+                mustClearInputField = settings.mustClearInputField,
+                sendKeyboardKeyReport = viewModel.sendKeyboardReport,
+                sendTextReport = viewModel.sendTextReport,
+                onShowKeyboardChanged = { if (!it) panel = null }
+            )
+            Panel.SHORTCUTS -> MacShortcuts(
+                onDismiss = { panel = null },
+                onShortcut = { viewModel.sendShortcut(it.modifiers, it.key) }
+            )
+            Panel.SETTINGS -> TrackpadSettings(
+                options = options,
+                onOptions = {
+                    options = it
+                    it.save(prefs)
+                },
+                onDismiss = { panel = null },
+                onOpenAppSettings = {
+                    panel = null
+                    openAppSettings()
+                }
+            )
+            null -> Unit
+        }
     }
 }
