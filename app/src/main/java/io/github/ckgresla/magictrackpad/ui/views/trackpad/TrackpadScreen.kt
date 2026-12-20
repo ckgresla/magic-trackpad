@@ -7,21 +7,18 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BluetoothDisabled
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,8 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -38,7 +33,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ckgresla.magictrackpad.common.extensions.getActivity
 import io.github.ckgresla.magictrackpad.common.extensions.setFullScreen
-import io.github.ckgresla.magictrackpad.common.utils.AppIcons
 import io.github.ckgresla.magictrackpad.domain.entities.DeviceHidConnectionState
 import io.github.ckgresla.magictrackpad.domain.entities.settings.RemoteSettings
 import io.github.ckgresla.magictrackpad.presentation.services.BluetoothHidService
@@ -51,11 +45,13 @@ import org.koin.androidx.compose.koinViewModel
 
 private enum class Panel { KEYBOARD, CONTROLS, SETTINGS }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TrackpadScreen(
     connection: DeviceHidConnectionState,
     closeApp: () -> Unit,
     openAppSettings: () -> Unit,
+    openConnections: () -> Unit,
     restoreFullScreen: Boolean,
     viewModel: RemoteViewModel = koinViewModel()
 ) {
@@ -64,8 +60,20 @@ internal fun TrackpadScreen(
     val settings by viewModel.remoteSettingsFlow.collectAsStateWithLifecycle(RemoteSettings())
     var options by remember(prefs) { mutableStateOf(TrackpadOptions.read(prefs)) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
+    var dockPanel by rememberSaveable { mutableStateOf<DockPanel?>(null) }
+    var swipeArrows by rememberSaveable { mutableStateOf(false) }
+    val haptics = remember(context) { TrackpadHaptics(context) }
     var legacyRemote by rememberSaveable { mutableStateOf(false) }
     val connected = connection.state == BluetoothHidDevice.STATE_CONNECTED
+
+    LaunchedEffect(connected) {
+        if (!connected) {
+            dockPanel = null
+            swipeArrows = false
+            if (panel != Panel.SETTINGS) panel = null
+            legacyRemote = false
+        }
+    }
 
     if (legacyRemote) {
         RemoteScreen(
@@ -103,42 +111,63 @@ internal fun TrackpadScreen(
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.cancelInput() }
-    BackHandler { if (panel != null) panel = null else closeApp() }
+    BackHandler {
+        when {
+            panel != null -> panel = null
+            dockPanel != null -> dockPanel = null
+            swipeArrows -> swipeArrows = false
+            else -> closeApp()
+        }
+    }
 
     if (panel != Panel.KEYBOARD) {
         PhysicalVolumeButtonsHandler(settings.physicalVolumeUpButtonAction, settings.physicalVolumeDownButtonAction, viewModel)
     }
 
-    val colors = MaterialTheme.colorScheme
-    val statusColor = if (colors.surface.luminance() < .3f) Color(0xFF95D7A7) else Color(0xFF4F8A67)
-    Box(Modifier.fillMaxSize().background(colors.surface)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         if (connected && panel == null) {
-            TrackpadSurface(settings, options, viewModel, Modifier.fillMaxSize())
+            TrackpadSurface(settings, options, viewModel, swipeArrows, Modifier.fillMaxSize())
         }
 
-        Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 10.dp, vertical = 12.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = colors.surfaceContainer
-        ) {
-            Row(Modifier.padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.padding(start = 10.dp, end = 3.dp).size(6.dp).background(
-                    if (connected) statusColor else colors.outline, CircleShape
-                ))
-                IconButton(onClick = { panel = Panel.KEYBOARD }, enabled = connected) {
-                    Icon(AppIcons.Keyboard, contentDescription = "Keyboard and dictation")
+        TrackpadDock(
+            panel = dockPanel.takeIf { panel == null },
+            connected = connected,
+            hostName = connection.deviceName,
+            swipeArrows = swipeArrows,
+            onToggleSwipe = { swipeArrows = !swipeArrows },
+            onConnection = {
+                if (connected) {
+                    dockPanel = DockPanel.CONNECTION.takeUnless { dockPanel == it }
+                } else {
+                    dockPanel = null
+                    openConnections()
                 }
-                IconButton(onClick = { panel = Panel.CONTROLS }, enabled = connected) {
-                    Icon(AppIcons.RemoteControl, contentDescription = "Keyboard shortcuts and media controls")
+            },
+            onPanel = { next -> dockPanel = next.takeUnless { dockPanel == it } },
+            onSettings = { panel = Panel.SETTINGS },
+            onDisconnect = {
+                dockPanel = null
+                viewModel.disconnectDevice()
+            },
+            onArrow = { key ->
+                if (connected) {
+                    viewModel.sendShortcut(0, key.usage)
+                    if (options.haptics) haptics.click()
                 }
-                IconButton(onClick = { panel = Panel.SETTINGS }) {
-                    Icon(Icons.Rounded.Tune, contentDescription = "Trackpad settings")
+            },
+            onClickMouse = { action ->
+                if (connected) {
+                    viewModel.sendMouseClick(action)
+                    if (options.haptics) haptics.click()
                 }
-                IconButton(onClick = { viewModel.disconnectDevice() }, enabled = connected) {
-                    Icon(Icons.Rounded.BluetoothDisabled, contentDescription = "Disconnect from ${connection.deviceName}")
-                }
-            }
-        }
+            },
+            onMedia = { usage -> if (connected) viewModel.sendConsumerAction(usage) },
+            onKeyboard = { if (connected) panel = Panel.KEYBOARD },
+            onMore = { if (connected) panel = Panel.CONTROLS },
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility.only(WindowInsetsSides.Bottom))
+                .padding(horizontal = 8.dp, vertical = 16.dp)
+        )
     }
 
     if (connection.state == BluetoothHidDevice.STATE_DISCONNECTING) {

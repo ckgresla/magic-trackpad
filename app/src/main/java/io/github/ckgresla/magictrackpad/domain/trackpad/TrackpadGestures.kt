@@ -7,10 +7,16 @@ import kotlin.math.max
 
 internal data class Touch(val id: Long, val x: Float, val y: Float)
 
-internal enum class Gesture {
+internal enum class ArrowKey(val usage: Int) {
+    LEFT(0x50), UP(0x52), DOWN(0x51), RIGHT(0x4F)
+}
+
+internal enum class Gesture(val arrowKey: ArrowKey? = null) {
     THREE_TAP, THREE_LEFT, THREE_RIGHT, THREE_UP, THREE_DOWN,
     FOUR_TAP, FOUR_LEFT, FOUR_RIGHT, FOUR_UP, FOUR_DOWN,
-    TWO_TAP, TWO_HOLD, TWO_LEFT, TWO_RIGHT, PINCH_IN, PINCH_OUT, ROTATE_LEFT, ROTATE_RIGHT, TWO_DOUBLE_TAP
+    TWO_TAP, TWO_HOLD, TWO_LEFT, TWO_RIGHT, PINCH_IN, PINCH_OUT, ROTATE_LEFT, ROTATE_RIGHT, TWO_DOUBLE_TAP,
+    SWIPE_LEFT(ArrowKey.RIGHT), SWIPE_RIGHT(ArrowKey.LEFT),
+    SWIPE_UP(ArrowKey.DOWN), SWIPE_DOWN(ArrowKey.UP)
 }
 
 internal interface TrackpadOutput {
@@ -26,7 +32,8 @@ internal class TrackpadGestures(
     private val threeFingerDrag: Boolean,
     private val horizontalNavigation: Boolean,
     private val doubleTapZoom: Boolean,
-    private val twoFingerDoubleClick: Boolean = false
+    private val twoFingerDoubleClick: Boolean = false,
+    private val swipeArrows: Boolean = false
 ) {
     private enum class Mode { WAITING, POINTER, DRAG, SCROLL, PINCH, ROTATE, DONE }
 
@@ -77,7 +84,17 @@ internal class TrackpadGestures(
         }
 
         when (current.size) {
-            1 -> {
+            1 -> if (swipeArrows) {
+                if (mode == Mode.WAITING && max(abs(travelX), abs(travelY)) >= 32f) {
+                    val direction = if (abs(travelX) >= abs(travelY)) {
+                        if (travelX < 0) Gesture.SWIPE_LEFT else Gesture.SWIPE_RIGHT
+                    } else {
+                        if (travelY < 0) Gesture.SWIPE_UP else Gesture.SWIPE_DOWN
+                    }
+                    output.gesture(direction)
+                    mode = Mode.DONE
+                }
+            } else {
                 if ((mode == Mode.WAITING || mode == Mode.POINTER) && travel >= 4f &&
                     (tapDrag || (mode == Mode.WAITING && time - started >= 260))
                 ) {

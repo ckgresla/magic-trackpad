@@ -85,25 +85,18 @@ fun MagicTrackpadApp(
                     onBluetoothEnabledChanged = { isBluetoothEnabled = it }
                 )
 
-                LaunchedEffect(isBluetoothEnabled) {
+                LaunchedEffect(isBluetoothEnabled, onTrackpad, isBluetoothServiceRunning) {
                     if (!isBluetoothEnabled) {
                         BluetoothHidService.stop(context)
-                        navController.popBackStack(
-                            route = AppNavDestination.BluetoothActivationDestination.route,
-                            inclusive = false
-                        )
+                    } else if (onTrackpad && !isBluetoothServiceRunning) {
+                        BluetoothHidService.start(context)
                     }
                 }
 
-                LaunchedEffect(bluetoothDeviceHidConnectionState) {
-                    if(bluetoothDeviceHidConnectionState.state == BluetoothHidDevice.STATE_DISCONNECTED &&
-                        navController.currentDestination?.route != AppNavDestination.DeviceSelectionDestination.route &&
-                        navController.currentDestination?.route != AppNavDestination.DeviceDiscoveryDestination.route
-                        ) {
-                        navController.popBackStack(
-                            route = AppNavDestination.DeviceSelectionDestination.route,
-                            inclusive = false
-                        )
+                val returnToTrackpad: () -> Unit = {
+                    val route = AppNavDestination.RemoteDestination.route
+                    if (navController.currentDestination?.route != route && !navController.popBackStack(route, false)) {
+                        navController.navigateTo(route)
                     }
                 }
 
@@ -114,7 +107,7 @@ fun MagicTrackpadApp(
 
                     startDestination = remember {
                         if(arePermissionsGranted(context, bluetoothConnectPermissions))
-                            AppNavDestination.BluetoothActivationDestination.route
+                            AppNavDestination.RemoteDestination.route
                         else
                             AppNavDestination.BluetoothPermissionsDestination.route
                     },
@@ -127,7 +120,7 @@ fun MagicTrackpadApp(
                                 permissions = bluetoothConnectPermissions
                             ),
                             onPermissionsGranted = {
-                                navController.navigate(AppNavDestination.BluetoothActivationDestination.route) {
+                                navController.navigate(AppNavDestination.RemoteDestination.route) {
                                     popUpTo(0) {
                                         this.saveState = false
                                     }
@@ -172,10 +165,8 @@ fun MagicTrackpadApp(
                             isBluetoothServiceRunning = isBluetoothServiceRunning,
                             isBluetoothHidProfileRegistered = isBluetoothHidProfileRegistered,
                             bluetoothDeviceHidConnectionState = bluetoothDeviceHidConnectionState,
-                            closeApp = { context.getActivity()?.moveTaskToBack(true) },
-                            navigateToRemoteScreen = {
-                                navController.navigateTo(AppNavDestination.RemoteDestination.route)
-                            },
+                            closeApp = returnToTrackpad,
+                            navigateToRemoteScreen = { returnToTrackpad() },
                             navigateToDeviceDiscoveryScreen = {
                                 navController.navigateTo(AppNavDestination.DeviceDiscoveryDestination.route)
                             },
@@ -197,9 +188,7 @@ fun MagicTrackpadApp(
                             isBluetoothServiceRunning = isBluetoothServiceRunning,
                             bluetoothDeviceHidConnectionState = bluetoothDeviceHidConnectionState,
                             navigateUp = { navController.navigateUp() },
-                            navigateToRemoteScreen = {
-                                navController.navigateTo(AppNavDestination.RemoteDestination.route)
-                            },
+                            navigateToRemoteScreen = { returnToTrackpad() },
                             navigateToSettings = navigateToSettings,
                             modifier = Modifier
                         )
@@ -208,7 +197,7 @@ fun MagicTrackpadApp(
                     distantDevicePairScreen = {
                         LaunchedEffect(bluetoothDeviceHidConnectionState.state) {
                             if (bluetoothDeviceHidConnectionState.state == BluetoothHidDevice.STATE_CONNECTED) {
-                                navController.navigateTo(AppNavDestination.RemoteDestination.route)
+                                returnToTrackpad()
                             }
                         }
                         DistantDevicePairScreen(
@@ -225,6 +214,14 @@ fun MagicTrackpadApp(
                             connection = bluetoothDeviceHidConnectionState,
                             closeApp = { context.getActivity()?.moveTaskToBack(true) },
                             openAppSettings = navigateToSettings,
+                            openConnections = {
+                                val destination = if (isBluetoothEnabled) {
+                                    AppNavDestination.DeviceSelectionDestination
+                                } else {
+                                    AppNavDestination.BluetoothActivationDestination
+                                }
+                                navController.navigateTo(destination.route)
+                            },
                             restoreFullScreen = appearance.useFullScreen
                         )
                     },
@@ -236,14 +233,10 @@ fun MagicTrackpadApp(
                 // ---- Lifecycle ----
 
                 OnLifecycleEvent { _, event ->
-                    // If the app goes into the background
-                    if(event == Lifecycle.Event.ON_STOP) {
-                        // If we are in the device selection view
-                        if(navController.currentDestination?.route == AppNavDestination.DeviceSelectionDestination.route) {
-                            if(isBluetoothServiceRunning) {
-                                BluetoothHidService.stop(context)
-                            }
-                        }
+                    if (event == Lifecycle.Event.ON_STOP && isBluetoothServiceRunning &&
+                        bluetoothDeviceHidConnectionState.state == BluetoothHidDevice.STATE_DISCONNECTED
+                    ) {
+                        BluetoothHidService.stop(context)
                     }
                 }
             }

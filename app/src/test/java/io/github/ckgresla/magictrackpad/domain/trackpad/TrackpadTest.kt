@@ -152,6 +152,33 @@ class TrackpadTest {
     }
 
     @Test
+    fun swipeArrowsSendTheOppositeKeyOnceAndKeepTapToClick() {
+        val output = RecordingOutput()
+        val engine = TrackpadGestures(output, true, true, false, swipeArrows = true)
+        val start = Touch(2, 80f, 80f)
+        val offsets = listOf(44f to 3f, -43f to -4f, 3f to 42f, -3f to -44f)
+        for ((index, offset) in offsets.withIndex()) {
+            val time = index * 200L
+            val target = start.copy(x = start.x + offset.first, y = start.y + offset.second)
+            engine.update(time, listOf(start))
+            engine.update(time + 15, listOf(start.copy(x = start.x + 9f)))
+            engine.update(time + 35, listOf(target))
+            engine.update(time + 50, listOf(target.copy(x = target.x + 5f)))
+            engine.update(time + 70, emptyList())
+        }
+        assertEquals(
+            listOf(ArrowKey.LEFT, ArrowKey.RIGHT, ArrowKey.UP, ArrowKey.DOWN),
+            output.gestures.map(Gesture::arrowKey)
+        )
+        assertTrue(output.moves.isEmpty())
+        assertTrue(output.buttons.isEmpty())
+
+        engine.update(900, listOf(start))
+        engine.update(960, emptyList())
+        assertEquals(listOf(1, 0), output.buttons)
+    }
+
+    @Test
     fun pinchAndFourFingerSwipeEachEmitOneAction() {
         val output = RecordingOutput()
         val engine = TrackpadGestures(output, true, false, false)

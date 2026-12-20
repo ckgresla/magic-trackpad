@@ -33,7 +33,7 @@ class RemoteViewModel(
     fun cancelInput() {
         sendTextJob?.cancel()
         sendReport(KEYBOARD_REPORT_ID, HidReports.keyboard())
-        sendReport(MOUSE_REPORT_ID, HidReports.mouse())
+        sendTrackpadReport(0, 0, 0, 0, 0)
         sendReport(REMOTE_REPORT_ID, HidReports.consumer())
     }
 
@@ -51,8 +51,19 @@ class RemoteViewModel(
         sendTrackpadReport(input.byte.toInt(), x.roundToInt(), y.roundToInt(), wheel.roundToInt(), 0)
     }
 
+    private var heldMouseButtons = 0
+
     fun sendTrackpadReport(buttons: Int, x: Int, y: Int, wheel: Int, pan: Int) {
+        heldMouseButtons = buttons
         sendReport(MOUSE_REPORT_ID, HidReports.mouse(buttons, x, y, wheel, pan))
+    }
+
+    fun sendMouseClick(action: MouseAction) {
+        val button = action.byte.toInt()
+        val held = heldMouseButtons
+        if (button == 0 || held and button != 0) return
+        sendReport(MOUSE_REPORT_ID, HidReports.mouse(held or button))
+        sendReport(MOUSE_REPORT_ID, HidReports.mouse(held))
     }
 
     fun sendShortcut(modifiers: Int, usage: Int) {

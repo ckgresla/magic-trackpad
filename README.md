@@ -2,7 +2,7 @@
 
 An independent Android project for controlling a Mac over Bluetooth.
 
-Magic Trackpad turns a compatible Android phone into a Bluetooth mouse, keyboard and media remote for a Mac. The touch surface fills the display. A small strip opens the keyboard, media controls and trackpad settings, or disconnects the active host.
+Magic Trackpad turns a compatible Android phone into a Bluetooth mouse, keyboard and media remote for a Mac. The touch surface fills the display. The bottom dock shows connection status and opens movement keys, remote controls and trackpad settings. The arrow keys and left and right click buttons sit above the dock while the rest of the touch surface stays active. The swipe switch hides the arrow buttons and turns a one-finger swipe into the opposite arrow key until you turn the switch off.
 
 Magic Trackpad uses Android's Bluetooth Classic HID Device profile. The main app needs Android 9 or newer, device firmware that supports that profile and a host that accepts standard Bluetooth HID. It operates locally without a Mac app, an account or an internet connection. Support for individual Bluetooth stacks and macOS releases varies.
 
@@ -10,9 +10,9 @@ Magic Trackpad uses Android's Bluetooth Classic HID Device profile. The main app
 
 1. Download the signed APK from [Releases](https://github.com/ckgresla/magic-trackpad/releases). Open it on Android and grant the installer permission to install the APK if Android asks. For a USB installation, enable USB debugging, authorize the Mac and run `adb install -r Magic-Trackpad.apk`.
 2. Open Magic Trackpad and allow Nearby devices. If you used Bluetooth Remote or Galaxy Trackpad for testing, stop its Bluetooth session before opening this app. Android allows one HID Device registration at a time.
-3. On the Galaxy, open the device menu and select **Pair from another device**. Make the Galaxy discoverable when prompted. On the Mac, open **System Settings → Bluetooth** and connect to the Galaxy. Confirm the pairing on both devices.
+3. Tap **Connect** in the bottom dock. On the Galaxy, open the device menu and select **Pair from another device**. Make the Galaxy discoverable when prompted. On the Mac, open **System Settings → Bluetooth** and connect to the Galaxy. Confirm the pairing on both devices.
 4. Return to the Galaxy app and select the paired Mac if the trackpad has yet to open. If the Mac previously cached the upstream HID descriptor, forget the Galaxy in macOS Bluetooth settings and pair it again to load the new descriptor.
-5. Move a finger to point, tap to click and slide two fingers to scroll. Swipe right with two fingers to go back or left to go forward in a browser. Turn off **Swipe between pages** in **Trackpad settings** to scroll horizontally instead. In the same settings, you can change the two-finger tap to double-click or enable a two-finger hold for Look Up. Use the bottom strip to open other modes or disconnect. Swipe from the screen edge to reveal Android's system navigation and return to Home.
+5. Move a finger to point, tap to click and slide two fingers to scroll. Swipe right with two fingers to go back or left to go forward in a browser. Turn off **Swipe between pages** in **Trackpad settings** to scroll horizontally instead. In the same settings, you can change the two-finger tap to double-click or enable a two-finger hold for Look Up. Use the connection dot to see the active host or disconnect. The remote opens inline and includes the keyboard. Swipe from the screen edge to reveal Android's system navigation and return to Home.
 
 The keyboard panel can send text composed with the phone's normal keyboard. To dictate, use that keyboard's microphone and then send the result. Dictation availability, processing and offline support depend on the installed keyboard. Select a matching keyboard layout in the app and on the Mac. The full remote remains available under **Controls**.
 

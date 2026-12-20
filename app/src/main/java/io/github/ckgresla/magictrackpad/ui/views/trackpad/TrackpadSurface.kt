@@ -34,6 +34,7 @@ internal fun TrackpadSurface(
     settings: RemoteSettings,
     options: TrackpadOptions,
     viewModel: RemoteViewModel,
+    swipeArrows: Boolean,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current.density
@@ -41,7 +42,7 @@ internal fun TrackpadSurface(
     val scope = rememberCoroutineScope()
     val cueInk = MaterialTheme.colorScheme.onSurface
     val feedback = remember(scope) { TrackpadFeedback(scope) }
-    val input = remember(settings, options, viewModel, view, scope, feedback) {
+    val input = remember(settings, options, viewModel, view, scope, feedback, swipeArrows) {
         val motion = TrackpadMotion(
             speed = settings.mouseSpeed,
             scrollSpeed = settings.mouseScrollSpeed,
@@ -55,7 +56,8 @@ internal fun TrackpadSurface(
             haptics = TrackpadHaptics(view.context),
             feedback = feedback,
             scope = scope,
-            shortcut = { action -> viewModel.sendShortcut(action.modifiers, action.key) }
+            swipeArrows = swipeArrows,
+            shortcut = viewModel::sendShortcut
         )
     }
 
@@ -77,7 +79,8 @@ private class TrackpadInput(
     private val haptics: TrackpadHaptics,
     private val feedback: TrackpadFeedback,
     private val scope: CoroutineScope,
-    private val shortcut: (MacCommand) -> Unit
+    swipeArrows: Boolean,
+    private val shortcut: (Int, Int) -> Unit
 ) {
     private var pendingClick: Job? = null
     private var pendingHold: Job? = null
@@ -109,14 +112,18 @@ private class TrackpadInput(
                 return
             }
             if (value == Gesture.TWO_DOUBLE_TAP) pendingClick?.cancel()
-            val action = options.shortcut(value)
-            if (action != MacCommand.NONE) {
-                shortcut(action)
-                feedback.show(FeedbackKind.forGesture(value), contactCenter)
-                if (options.haptics) haptics.click()
+            val arrow = value.arrowKey
+            if (arrow != null) {
+                shortcut(0, arrow.usage)
+            } else {
+                val action = options.shortcut(value)
+                if (action == MacCommand.NONE) return
+                shortcut(action.modifiers, action.key)
             }
+            feedback.show(FeedbackKind.forGesture(value), contactCenter)
+            if (options.haptics) haptics.click()
         }
-    }, options.threeFingerDrag, options.browserNavigation, options.appZoom, options.twoFingerDoubleClick)
+    }, options.threeFingerDrag, options.browserNavigation, options.appZoom, options.twoFingerDoubleClick, swipeArrows)
 
     private fun click(button: Int, origin: Offset) {
         motion.buttons(button)

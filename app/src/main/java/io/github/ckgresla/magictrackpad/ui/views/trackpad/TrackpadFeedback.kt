@@ -26,10 +26,10 @@ internal enum class FeedbackKind(val direction: Offset = Offset.Zero) {
 
     companion object {
         fun forGesture(gesture: Gesture): FeedbackKind = when (gesture) {
-            Gesture.TWO_LEFT, Gesture.THREE_LEFT, Gesture.FOUR_LEFT -> LEFT
-            Gesture.TWO_RIGHT, Gesture.THREE_RIGHT, Gesture.FOUR_RIGHT -> RIGHT
-            Gesture.THREE_UP, Gesture.FOUR_UP -> UP
-            Gesture.THREE_DOWN, Gesture.FOUR_DOWN -> DOWN
+            Gesture.TWO_LEFT, Gesture.THREE_LEFT, Gesture.FOUR_LEFT, Gesture.SWIPE_LEFT -> LEFT
+            Gesture.TWO_RIGHT, Gesture.THREE_RIGHT, Gesture.FOUR_RIGHT, Gesture.SWIPE_RIGHT -> RIGHT
+            Gesture.THREE_UP, Gesture.FOUR_UP, Gesture.SWIPE_UP -> UP
+            Gesture.THREE_DOWN, Gesture.FOUR_DOWN, Gesture.SWIPE_DOWN -> DOWN
             Gesture.PINCH_OUT -> ZOOM_IN
             Gesture.PINCH_IN -> ZOOM_OUT
             else -> ACTION

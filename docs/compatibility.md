@@ -15,6 +15,7 @@ The phone recognizes the gestures. macOS receives ordinary pointer movement, but
 | Three-finger drag | Left-button drag | On by default. Turn it off to assign three-finger swipes. |
 | Three- or four-finger tap or swipe | Configured Mac keyboard chord | Off by default. Choose actions such as Mission Control, App Exposé, Look Up, desktop switching, Show Desktop or Applications. Set matching keyboard shortcuts in macOS. |
 | Text and commands | Standard keyboard reports | The full keyboard supports modifiers. Dictation uses the phone's configured keyboard. |
+| Dock arrows and click buttons | Arrow keys and left and right mouse clicks | Tap the movement icon to open them. Swipe arrows hides the arrow buttons and sends the opposite arrow key from one-finger swipes. |
 | Brightness, volume and media | Consumer HID usages | Results depend on the Mac, monitor and media app. |
 
 Continuous native zoom and rotation, trackpad scrolling phases and momentum, and interactive macOS gesture animations remain research items. Standard HID mouse reports have no host cursor-visibility control.
